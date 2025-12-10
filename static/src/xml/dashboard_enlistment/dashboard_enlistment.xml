@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardEnlistment" owl="1">
+        <div class="o_dashboard_enlistment h-100 overflow-auto bg-100">
+            <div class="d-flex justify-content-between align-items-center p-3 bg-white shadow-sm mb-4">
+                <div><h2 class="text-primary fw-bold m-0">Tablero de Alistamiento</h2><small class="text-muted">Gestión de Alistamiento</small></div>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm"><span class="input-group-text bg-light"><i class="fa fa-calendar"/></span><input type="date" class="form-control" t-model="state.date_from"/></div>
+                    <div class="input-group input-group-sm"><span class="input-group-text bg-light"><i class="fa fa-calendar"/></span><input type="date" class="form-control" t-model="state.date_to"/></div>
+                    <button class="btn btn-sm btn-primary" t-on-click="onRefresh"><i class="fa fa-refresh"/></button>
+                </div>
+            </div>
+            <div class="container-fluid pb-5">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_alistadas"/></h3><i class="fa fa-check text-success opacity-25 fa-2x"/></div><h6 class="text-muted small">Órdenes Alistadas</h6></div></div></div>
+                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_tiempo_promedio"/> h</h3><i class="fa fa-clock-o text-info opacity-25 fa-2x"/></div><h6 class="text-muted small">Tiempo Promedio</h6></div></div></div>
+                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_eficiencia"/>%</h3><i class="fa fa-line-chart text-primary opacity-25 fa-2x"/></div><h6 class="text-muted small">Eficiencia</h6></div></div></div>
+                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_pendientes"/></h3><i class="fa fa-list text-warning opacity-25 fa-2x"/></div><h6 class="text-muted small">Pendientes</h6></div></div></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-8">
+                        <div class="card border-0 shadow-sm"><div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold m-0">Tiempo de Alistamiento</h6></div><div class="card-body"><div style="height: 300px;"><canvas t-ref="chartTiempoRef"></canvas></div></div></div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm"><div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold m-0">Eficiencia Diaria</h6></div><div class="card-body"><div style="height: 300px;"><canvas t-ref="chartEficienciaRef"></canvas></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardPlanning" owl="1">
+        <div class="o_dashboard_planning h-100 overflow-auto bg-100">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center p-3 bg-white shadow-sm mb-4">
+                <div>
+                    <h2 class="text-primary fw-bold m-0">Tablero de Planeación</h2>
+                    <small class="text-muted">Gestión de Planeación y Programación</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light"><i class="fa fa-calendar"/></span>
+                        <input type="date" class="form-control" t-model="state.date_from"/>
+                    </div>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light"><i class="fa fa-calendar"/></span>
+                        <input type="date" class="form-control" t-model="state.date_to"/>
+                    </div>
+                    <button class="btn btn-sm btn-primary" t-on-click="onRefresh">
+                        <i class="fa fa-refresh"/>
+                    </button>
+                </div>
+            </div>
+
+            <div class="container-fluid pb-5">
+                <!-- KPI Cards Row -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_planificadas"/></h3>
+                                    <i class="fa fa-calendar-check-o text-primary opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small">Órdenes Planificadas</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_cumplimiento"/>%</h3>
+                                    <i class="fa fa-check-circle text-success opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small">Cumplimiento</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_capacidad_utilizada"/>%</h3>
+                                    <i class="fa fa-tachometer text-info opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small">Capacidad Utilizada</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_retrasos"/></h3>
+                                    <i class="fa fa-exclamation-triangle text-warning opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small">Órdenes con Retraso</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts and Details -->
+                <div class="row g-3">
+                    <!-- Left Column -->
+                    <div class="col-lg-8">
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Cumplimiento de Entregas por Semana</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;">
+                                    <canvas t-ref="chartCumplimientoRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Carga de Producción por Área</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 280px;">
+                                    <canvas t-ref="chartCargaRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Próximas Entregas Críticas</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive" style="max-height: 300px;">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead class="bg-light sticky-top">
+                                            <tr>
+                                                <th class="ps-3">OP</th>
+                                                <th>Cliente</th>
+                                                <th class="text-end pe-3">Entrega</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="state.entregas_criticas" t-as="entrega" t-key="entrega_index">
+                                                <td class="ps-3 fw-bold"><t t-esc="entrega.op"/></td>
+                                                <td><t t-esc="entrega.cliente"/></td>
+                                                <td class="text-end pe-3">
+                                                    <span class="badge" t-att-class="'bg-' + entrega.urgencia_color">
+                                                        <t t-esc="entrega.fecha"/>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Estado de Capacidad</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 250px;">
+                                    <canvas t-ref="chartCapacidadRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

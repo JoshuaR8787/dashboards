@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="engineering_dashboard_module.DashboardEngineering" owl="1">
+        <div class="o_engineering_dashboard d-flex h-100">
+
+            <div class="o_engineering_sidebar vh-100 bg-light border-end" style="flex: 0 0 260px; overflow-y: auto;">
+                <div class="p-3">
+                    <div class="text-center mb-3">
+                        <img src="/web/binary/company_logo" alt="Logo" style="max-height: 50px;"/>
+                    </div>
+                    
+                    <ul class="nav flex-column gap-1">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-dark fw-bold"><i class="fa fa-arrow-left me-2"/>Retorno al Tablero Principal</a>
+                        </li>
+                        <li class="nav-item">
+                            <span class="nav-link text-muted small text-uppercase">Análisis</span>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-pie-chart me-2"/>Resumen del Subproceso</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-newspaper-o me-2"/>Reporterías Locales</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-search me-2"/>Consultas Avanzadas</a>
+                        </li>
+                        
+                        <li class="nav-item mt-2">
+                            <span class="nav-link text-muted small text-uppercase">Operaciones</span>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-database me-2"/>Base de Datos Local</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-tasks me-2"/>Segmentación Específica</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-cogs me-2"/>Control y Monitoreo Local</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-bell me-2"/>Alertas</a>
+                        </li>
+
+                        <li class="nav-item mt-2">
+                            <span class="nav-link text-muted small text-uppercase">Datos</span>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-cubes me-2"/>Inventarios Relacionados</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body" 
+                               t-on-click.prevent="onMenuClick" 
+                               data-action="engineering_dashboard_module.action_sismode_production">
+                                <i class="fa fa-industry me-2"/>Órdenes de Producción Locales
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-flask me-2"/>Datos y Calidad (ETL)</a>
+                        </li>
+
+                        <li class="nav-item mt-2">
+                            <span class="nav-link text-muted small text-uppercase">Accesos Rápidos</span>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"
+                               t-on-click.prevent="onMenuClick"
+                               data-action="engineering_dashboard_module.action_open_sync_wizard">
+                                <i class="fa fa-file-text-o me-2"/>Solicitudes (iDempiere)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link text-body"><i class="fa fa-recycle me-2"/>PLM / Eng Change (Odoo)</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="container-fluid p-4 overflow-auto h-100 bg-100" style="flex-grow: 1;">
+                
+                <!-- HEADER & FILTERS -->
+                <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded shadow-sm">
+                    <div>
+                        <h2 class="text-primary m-0 fw-bold">Tablero de Ingeniería</h2>
+                        <small class="text-muted">Monitoreo en tiempo real de operaciones y calidad</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa fa-calendar"/></span>
+                            <input t-ref="dateFromInput" t-att-value="state.date_from" t-on-change="onFilterChange" type="date" class="form-control border-start-0" placeholder="Desde"/>
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa fa-calendar"/></span>
+                            <input t-ref="dateToInput" t-att-value="state.date_to" t-on-change="onFilterChange" type="date" class="form-control border-start-0" placeholder="Hasta"/>
+                        </div>
+                        <button t-on-click="onRefreshDashboard" class="btn btn-sm btn-primary shadow-sm px-3">
+                            <i class="fa fa-refresh me-1"/> Actualizar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FILTROS AVANZADOS (COLLAPSIBLE STYLE) -->
+                <div class="row mb-4 g-2">
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm shadow-sm">
+                            <span class="input-group-text bg-white"><i class="fa fa-user text-muted"/></span>
+                            <input t-ref="filterClienteInput" t-att-value="state.filter_cliente" t-on-change="onFilterChange" type="text" class="form-control border-start-0" placeholder="Filtrar por Cliente..."/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm shadow-sm">
+                            <span class="input-group-text bg-white"><i class="fa fa-cube text-muted"/></span>
+                            <input t-ref="filterProductoInput" t-att-value="state.filter_producto" t-on-change="onFilterChange" type="text" class="form-control border-start-0" placeholder="Filtrar por Producto..."/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm shadow-sm">
+                            <span class="input-group-text bg-white"><i class="fa fa-id-badge text-muted"/></span>
+                            <input t-ref="filterResponsableInput" t-att-value="state.filter_responsable" t-on-change="onFilterChange" type="text" class="form-control border-start-0" placeholder="Filtrar por Responsable..."/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 1: HIGH-LEVEL KPIs -->
+                <div class="row mb-4 g-3">
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                            <div class="card-body d-flex align-items-center justify-content-between p-3">
+                                <div>
+                                    <h6 class="text-uppercase text-muted small fw-bold mb-1">SLA Solicitudes</h6>
+                                    <h2 class="mb-0 fw-bold text-primary"><t t-esc="state.kpi_1"/>%</h2>
+                                </div>
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                                    <i class="fa fa-check-circle text-primary fa-2x"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                            <div class="card-body d-flex align-items-center justify-content-between p-3">
+                                <div>
+                                    <h6 class="text-uppercase text-muted small fw-bold mb-1">Pruebas a Tiempo</h6>
+                                    <h2 class="mb-0 fw-bold text-success"><t t-esc="state.kpi_2"/>%</h2>
+                                </div>
+                                <div class="bg-success bg-opacity-10 p-3 rounded-circle">
+                                    <i class="fa fa-clock-o text-success fa-2x"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                            <div class="card-body d-flex align-items-center justify-content-between p-3">
+                                <div>
+                                    <h6 class="text-uppercase text-muted small fw-bold mb-1">Base Comercial</h6>
+                                    <h2 class="mb-0 fw-bold text-warning"><t t-esc="state.kpi_3"/>%</h2>
+                                </div>
+                                <div class="bg-warning bg-opacity-10 p-3 rounded-circle">
+                                    <i class="fa fa-database text-warning fa-2x"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                            <div class="card-body d-flex align-items-center justify-content-between p-3">
+                                <div>
+                                    <h6 class="text-uppercase text-muted small fw-bold mb-1">Lead Time Prom.</h6>
+                                    <h2 class="mb-0 fw-bold text-info"><t t-esc="state.lead_time_stats.avg_hours"/> h</h2>
+                                    <small class="text-muted" style="font-size: 0.75rem;">P90: <t t-esc="state.lead_time_stats.p90_hours"/> h</small>
+                                </div>
+                                <div class="bg-info bg-opacity-10 p-3 rounded-circle">
+                                    <i class="fa fa-tachometer text-info fa-2x"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: PRODUCTION & EFFICIENCY -->
+                <div class="row mb-4 g-3">
+                    <div class="col-lg-8">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0"><i class="fa fa-line-chart me-2 text-primary"/>Tendencia de Eficiencia Global</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;">
+                                    <canvas t-ref="chartEfficiencyTrendRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0"><i class="fa fa-crosshairs me-2 text-primary"/>Precisión Conversión</h6>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center position-relative">
+                                <div style="height: 250px; width: 100%;">
+                                    <canvas t-ref="chartGaugeRef"></canvas>
+                                </div>
+                                <div class="position-absolute top-50 start-50 translate-middle text-center mt-4">
+                                    <h1 class="display-6 fw-bold m-0"><t t-esc="state.gauge_value"/>%</h1>
+                                    <small class="text-muted">Precisión</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: QUALITY & PERFORMANCE (GRID) -->
+                <div class="row mb-4 g-3">
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0">Causas de Rechazo (Pareto)</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 250px;">
+                                    <canvas t-ref="chartRejectionReasonsRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0">Scrap por Producto (Top 10)</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 250px;">
+                                    <canvas t-ref="chartScrapProductRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0">Tendencia Lead Time</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 250px;">
+                                    <canvas t-ref="chartLeadTimeTrendRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 4: OPERATIONAL METRICS (SMALL MULTIPLES) -->
+                <h6 class="text-uppercase text-muted fw-bold mb-3 ms-1">Métricas Operativas</h6>
+                <div class="row mb-4 g-3">
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-2">
+                                <h6 class="small fw-bold text-center mb-2">Impresión (A Tiempo)</h6>
+                                <div style="height: 150px;"><canvas t-ref="chartBar1"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-2">
+                                <h6 class="small fw-bold text-center mb-2">Troquelado (A Tiempo)</h6>
+                                <div style="height: 150px;"><canvas t-ref="chartBar2"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-2">
+                                <h6 class="small fw-bold text-center mb-2">Acabados (A Tiempo)</h6>
+                                <div style="height: 150px;"><canvas t-ref="chartBar3"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-2">
+                                <h6 class="small fw-bold text-center mb-2">Desviación CdLR</h6>
+                                <div style="height: 150px;"><canvas t-ref="chartPieRef"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 5: RESOURCES & LOGISTICS -->
+                <div class="row mb-4 g-3">
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0">
+                                <h6 class="fw-bold m-0">Carga por Recurso (Horas)</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;">
+                                    <canvas t-ref="chartResourceHoursRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between">
+                                <h6 class="fw-bold m-0">Stock vs Ventas</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row h-100">
+                                    <div class="col-6 h-100">
+                                        <div style="height: 100%; min-height: 250px;">
+                                            <canvas t-ref="chartStockRef"></canvas>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 h-100">
+                                        <div style="height: 100%; min-height: 250px;">
+                                            <canvas t-ref="chartSalesValueRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 6: DETAILED LISTS (TABLES) -->
+                <div class="row mb-4 g-3">
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-danger bg-opacity-10 border-0 pt-3 pb-2">
+                                <h6 class="fw-bold m-0 text-danger"><i class="fa fa-exclamation-circle me-2"/>Órdenes Vencidas</h6>
+                            </div>
+                            <div class="card-body p-0 table-responsive" style="max-height: 300px;">
+                                <table class="table table-sm table-hover mb-0 small">
+                                    <thead class="bg-light sticky-top">
+                                        <tr>
+                                            <th class="ps-3">OP</th>
+                                            <th>Prometida</th>
+                                            <th>Estado</th>
+                                            <th class="text-end pe-3">Hrs Venc.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="state.overdue_ops" t-as="op" t-key="op_index">
+                                            <td class="ps-3 fw-bold"><t t-esc="op.documentno"/></td>
+                                            <td><t t-esc="op.fecha_prometida"/></td>
+                                            <td><span class="badge bg-secondary"><t t-esc="op.estado_actual"/></span></td>
+                                            <td class="text-end pe-3 fw-bold text-danger"><t t-esc="op.overdue_hours"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-success bg-opacity-10 border-0 pt-3 pb-2">
+                                <h6 class="fw-bold m-0 text-success"><i class="fa fa-truck me-2"/>Últimos Ingresos MP</h6>
+                            </div>
+                            <div class="card-body p-0 table-responsive" style="max-height: 300px;">
+                                <table class="table table-sm table-hover mb-0 small">
+                                    <thead class="bg-light sticky-top">
+                                        <tr>
+                                            <th class="ps-3">Fecha</th>
+                                            <th>Material</th>
+                                            <th>Almacén</th>
+                                            <th class="text-end pe-3">Qty</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="state.last_receipts" t-as="rm" t-key="rm_index">
+                                            <td class="ps-3"><t t-esc="rm.fecha_ingreso"/></td>
+                                            <td class="text-truncate" style="max-width: 150px;" t-att-title="rm.material"><t t-esc="rm.material"/></td>
+                                            <td><t t-esc="rm.almacen"/></td>
+                                            <td class="text-end pe-3 fw-bold"><t t-esc="rm.qty"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 7: ANALYSIS MATRIX -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 pt-3 pb-2 d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold m-0">Matriz de Inconsistencias</h6>
+                        <div class="small">
+                            <span class="badge rounded-pill bg-success me-1">0-29%</span>
+                            <span class="badge rounded-pill bg-warning me-1 text-dark">30-59%</span>
+                            <span class="badge rounded-pill bg-danger">≥60%</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-sm table-bordered mb-0 small">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="text-center py-2">Categoría</th>
+                                    <t t-foreach="state.inconsistency_matrix.columns" t-as="col" t-key="col_index">
+                                        <th class="text-center py-2"><t t-esc="col"/></th>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="Object.keys(state.inconsistency_matrix.rows)" t-as="row_name" t-key="row_name">
+                                    <t t-set="row_data" t-value="state.inconsistency_matrix.rows[row_name]"/>
+                                    <tr>
+                                        <th scope="row" class="ps-3 py-2 text-nowrap bg-light"><t t-esc="row_name"/></th>
+                                        <t t-foreach="row_data.values" t-as="value" t-key="value_index">
+                                            <td class="text-center py-2" t-att-class="'bg-' + row_data.colors[value_index] + ' bg-opacity-25'">
+                                                <span class="fw-bold" t-att-class="'text-' + row_data.colors[value_index]">
+                                                    <t t-esc="value"/>%
+                                                </span>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ALERTS FOOTER -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-12">
+                        <div class="alert alert-danger d-flex align-items-center shadow-sm border-0 mb-0" role="alert">
+                            <i class="fa fa-exclamation-triangle fa-2x me-3"/>
+                            <div>
+                                <h6 class="alert-heading fw-bold mb-1">Alerta de SLA Semanal</h6>
+                                <p class="mb-0 small">El cumplimiento actual es del <strong class="text-decoration-underline"><t t-esc="state.alerta_sla_pct"/>%</strong>. Se requiere acción inmediata en pedidos de clientes críticos.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div> </div> </t>
+</templates>

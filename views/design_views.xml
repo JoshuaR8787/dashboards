@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_dashboard_design" model="ir.actions.client">
+            <field name="name">Tablero de Diseño</field>
+            <field name="tag">dashboard_design_action</field>
+        </record>
+
+        <menuitem 
+            id="menu_dashboard_design" 
+            name="Diseño" 
+            parent="menu_production_dashboards_root" 
+            action="action_dashboard_design" 
+            sequence="2"/>
+    </data>
+</odoo>

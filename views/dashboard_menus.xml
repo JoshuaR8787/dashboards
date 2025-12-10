@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Root Menu for Production Dashboards -->
+        <menuitem 
+            id="menu_production_dashboards_root" 
+            name="Dashboards Producción" 
+            sequence="10" 
+            web_icon="production_dashboard_module_16,static/description/icon.png"/>
+    </data>
+</odoo>

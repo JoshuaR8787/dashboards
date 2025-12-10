@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardManagement" owl="1">
+        <div class="o_dashboard_management h-100 overflow-auto bg-100">
+            <!-- Top Bar / Header -->
+            <div class="d-flex justify-content-between align-items-center p-3 bg-white shadow-sm mb-4">
+                <div>
+                    <h2 class="text-primary fw-bold m-0">Tablero de Gerencia</h2>
+                    <small class="text-muted">Visión General de Operaciones y Estrategia</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light"><i class="fa fa-calendar"/></span>
+                        <input type="date" class="form-control" t-model="state.date_from"/>
+                    </div>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light"><i class="fa fa-calendar"/></span>
+                        <input type="date" class="form-control" t-model="state.date_to"/>
+                    </div>
+                    <button class="btn btn-sm btn-primary" t-on-click="onRefresh">
+                        <i class="fa fa-refresh"/>
+                    </button>
+                </div>
+            </div>
+
+            <div class="container-fluid pb-5">
+                <!-- KPI Section (Top 8 Cards) -->
+                <div class="row g-3 mb-4">
+                    <!-- Card 1: Órdenes Aprobadas -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_aprobadas"/></h3>
+                                    <i class="fa fa-check-circle text-muted opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Órdenes Aprobadas</h6>
+                                <div class="text-primary small fw-bold">Desarrollo de Producto</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 2: Nuevos Diseños -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_nuevos_disenos"/></h3>
+                                    <i class="fa fa-pencil-square-o text-muted opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Nuevos Diseños</h6>
+                                <div class="text-primary small fw-bold">Diseño</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 3: Reabastecimiento Crítico -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_reabastecimiento"/></h3>
+                                    <i class="fa fa-exclamation-triangle text-danger opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Reabastecimiento Crítico</h6>
+                                <div class="text-primary small fw-bold">Planificación</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 4: Órdenes por Liberar -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_liberar"/></h3>
+                                    <i class="fa fa-unlock-alt text-muted opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Órdenes por Liberar</h6>
+                                <div class="text-primary small fw-bold">Alistamiento</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 5: Violaciones de la Cuerda -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_violaciones_cuerda"/></h3>
+                                    <i class="fa fa-ban text-danger opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Violaciones de la Cuerda</h6>
+                                <div class="text-primary small fw-bold">Transformación MP</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 6: Órdenes a Expedir -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_expedir"/></h3>
+                                    <i class="fa fa-truck text-muted opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Órdenes a Expedir</h6>
+                                <div class="text-primary small fw-bold">Compras y Abastecimientos</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 7: Proyectos Activos -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_proyectos_activos"/></h3>
+                                    <i class="fa fa-cogs text-muted opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Proyectos Activos</h6>
+                                <div class="text-primary small fw-bold">Mejora Continua</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card 8: Órdenes Atrasadas -->
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="state.kpi_ordenes_atrasadas"/></h3>
+                                    <i class="fa fa-clock-o text-danger opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-1">Órdenes Atrasadas</h6>
+                                <div class="text-primary small fw-bold">Mantenimiento</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Charts Grid (3x3) -->
+                <div class="row g-3">
+                    <!-- Chart 1: Retrasos en la Liberación -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Retrasos en la Liberación</h6>
+                                <small class="text-muted">Impacto Financiero y Operativo</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Impacto USD</span>
+                                    <span class="fw-bold text-danger"><t t-esc="formatCurrency(state.retrasos_liberacion.impacto_usd)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Días MTO</span>
+                                    <span class="fw-bold"><t t-esc="state.retrasos_liberacion.dias_mto"/> días</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Órdenes Afectadas</span>
+                                    <span class="fw-bold"><t t-esc="state.retrasos_liberacion.ordenes_afectadas"/></span>
+                                </div>
+                                <div style="height: 150px;" class="mt-3">
+                                    <canvas t-ref="chartRetrasosLiberacionRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Violación de la Cuerda -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Violación de la Cuerda</h6>
+                                <small class="text-muted">Costos e Impacto</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Impacto USD</span>
+                                    <span class="fw-bold text-danger"><t t-esc="formatCurrency(state.violacion_cuerda.impacto_usd)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Respuesta Rápida</span>
+                                    <span class="fw-bold"><t t-esc="state.violacion_cuerda.respuesta_dias"/> días</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Violaciones</span>
+                                    <span class="fw-bold"><t t-esc="state.violacion_cuerda.count"/></span>
+                                </div>
+                                <div style="height: 150px;" class="mt-3">
+                                    <canvas t-ref="chartViolacionCuerdaRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 3: Órdenes Atrasadas (Impacto) -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Órdenes Atrasadas</h6>
+                                <small class="text-muted">Impacto de Órdenes Pendientes</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Impacto USD</span>
+                                    <span class="fw-bold text-danger"><t t-esc="formatCurrency(state.ordenes_atrasadas_impacto.usd)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Atraso Promedio</span>
+                                    <span class="fw-bold"><t t-esc="state.ordenes_atrasadas_impacto.dias"/> días</span>
+                                </div>
+                                <div style="height: 150px;" class="mt-3">
+                                    <canvas t-ref="chartOrdenesAtrasadasRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 4: Rendimiento de Entrega -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Rendimiento de Entrega</h6>
+                                <small class="text-muted">A Tiempo</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center mb-3">
+                                    <div class="col-4 border-end">
+                                        <div class="h5 fw-bold text-success mb-0"><t t-esc="state.rendimiento_entrega.a_tiempo"/>%</div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">A Tiempo</small>
+                                    </div>
+                                    <div class="col-4 border-end">
+                                        <div class="h5 fw-bold text-primary mb-0"><t t-esc="state.rendimiento_entrega.cumplimiento"/>%</div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">Cumplimiento</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="h5 fw-bold text-info mb-0"><t t-esc="state.rendimiento_entrega.eficiencia"/>%</div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">Eficiencia</small>
+                                    </div>
+                                </div>
+                                <div style="height: 150px;">
+                                    <canvas t-ref="chartRendimientoEntregaRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 5: Carga Planeada vs Ejecutada -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Carga Planeada vs Ejecutada</h6>
+                                <small class="text-muted">SKUs MTA y Órdenes</small>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 200px;">
+                                    <canvas t-ref="chartCargaPlaneadaRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 6: Variación Consumo MP -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Variación Consumo MP</h6>
+                                <small class="text-muted">Desviación del Consumo</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Variación USD</span>
+                                    <span class="fw-bold text-danger"><t t-esc="formatCurrency(state.variacion_mp.usd)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Unidades</span>
+                                    <span class="fw-bold"><t t-esc="state.variacion_mp.unidades"/></span>
+                                </div>
+                                <div style="height: 150px;" class="mt-3">
+                                    <canvas t-ref="chartVariacionMPRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 7: Mantenimiento -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Mantenimiento</h6>
+                                <small class="text-muted">Preventivo vs Correctivo</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <div style="height: 180px; width: 180px;">
+                                        <canvas t-ref="chartMantenimientoRef"></canvas>
+                                    </div>
+                                </div>
+                                <div class="mt-3 text-center small">
+                                    <span class="me-3"><i class="fa fa-circle text-success"/> Prev: <t t-esc="state.mantenimiento.preventivo"/>%</span>
+                                    <span><i class="fa fa-circle text-danger"/> Corr: <t t-esc="state.mantenimiento.correctivo"/>%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 8: Proyectos de Mejora -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Proyectos de Mejora</h6>
+                                <small class="text-muted">Progreso General</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <div style="height: 180px; width: 180px;">
+                                        <canvas t-ref="chartProyectosRef"></canvas>
+                                    </div>
+                                </div>
+                                <div class="mt-3 text-center small">
+                                    <span class="me-3"><i class="fa fa-circle text-primary"/> Comp: <t t-esc="state.proyectos.completado"/>%</span>
+                                    <span><i class="fa fa-circle text-secondary"/> Pend: <t t-esc="state.proyectos.pendiente"/>%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 9: Valor Producción Diario -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white border-0 pt-3">
+                                <h6 class="fw-bold m-0">Valor Producción Diario</h6>
+                                <small class="text-muted">Financiera Promedio</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Valor del Día</span>
+                                    <span class="fw-bold text-success"><t t-esc="formatCurrency(state.valor_produccion.dia)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Mejor</span>
+                                    <span class="fw-bold text-success"><t t-esc="formatCurrency(state.valor_produccion.mejor)"/></span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Peor</span>
+                                    <span class="fw-bold text-danger"><t t-esc="formatCurrency(state.valor_produccion.peor)"/></span>
+                                </div>
+                                <div style="height: 150px;" class="mt-3">
+                                    <canvas t-ref="chartValorProduccionRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

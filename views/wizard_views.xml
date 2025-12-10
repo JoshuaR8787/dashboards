@@ -1,0 +1,51 @@
+<odoo>
+    <record id="view_sismode_sync_wizard_form" model="ir.ui.view">
+        <field name="name">sismode.sync.wizard.form</field>
+        <field name="model">sismode.sync.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sincronizar Órdenes de Producción">
+                
+                <!-- 
+                  CORRECCIÓN: El texto <p> va AFUERA y ARRIBA del <group> principal.
+                  Le añadimos la clase 'oe_grey' para que se vea como texto de ayuda.
+                -->
+                <p class="oe_grey" style="margin-left: 10px; margin-top: 10px;">
+                    Seleccione el rango de fechas (basado en la Fecha Prometida)
+                    para sincronizar desde iDempiere.
+                </p>
+                
+                <!-- 
+                  CORRECCIÓN: Cada campo va en su propio <group> para que Odoo 
+                  cree una cuadrícula de dos columnas (Etiqueta | Campo).
+                -->
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                    </group>
+                    <group>
+                        <field name="date_to"/>
+                    </group>
+                </group>
+                
+                <footer>
+                    <button name="action_run_sync" 
+                            string="Sincronizar Ahora" 
+                            type="object" 
+                            class="btn-primary"
+                            data-hotkey="q"/>
+                    <button string="Cancelar" 
+                            class="btn-secondary" 
+                            special="cancel" 
+                            data-hotkey="z"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_open_sync_wizard" model="ir.actions.act_window">
+        <field name="name">Sincronizar por Rango de Fechas</field>
+        <field name="res_model">sismode.sync.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field> <!-- Esto hace que se abra en pop-up -->
+    </record>
+</odoo>

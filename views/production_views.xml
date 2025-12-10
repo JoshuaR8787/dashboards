@@ -1,0 +1,102 @@
+<odoo>
+    <!-- ========================================================= -->
+    <!-- VISTA DE LISTA (TREE) - ESPEJO iDEMPIERE                  -->
+    <!-- ========================================================= -->
+    <record id="view_sismode_production_tree" model="ir.ui.view">
+        <field name="name">sismode.production.overview.tree</field>
+        <field name="model">sismode.production.overview</field>
+        <field name="arch" type="xml">
+            <tree string="Espejo Producción iDempiere"
+                  decoration-danger="estado_actual == 'En Proceso' and fecha_prometida &lt; current_date"
+                  sample="1">
+
+                <!-- CAMPOS INVISIBLES (Necesarios para los decoradores de colores) -->
+                <field name="estado_actual" invisible="1"/>
+                <field name="fecha_prometida" invisible="1"/>
+
+                <!-- CAMPOS VISIBLES POR DEFECTO -->
+                <field name="documentno" decoration-bf="1"/>
+                <field name="cliente" optional="show"/>
+                <field name="product_name"/>
+                <field name="qty_ordenada" optional="show" sum="Total Ordenado"/>
+                <field name="fecha_prometida" widget="date"/>
+                <field name="estado_actual" widget="badge"
+                       decoration-success="estado_actual == 'Finalizado'"
+                       decoration-info="estado_actual == 'Liberada'"
+                       decoration-warning="estado_actual == 'En Proceso'"/>
+
+                <!-- CAMPOS DISPONIBLES PERO OCULTOS (Actívalos con los 3 puntitos en la cabecera) -->
+                <field name="product_code" optional="hide"/>
+                <field name="qty_entregada" optional="hide" sum="Total Entregado"/>
+                <field name="qty_scrap" optional="hide" sum="Total Scrap"/>
+                <field name="fecha_terminada" optional="hide" widget="date"/>
+                <field name="last_sync" optional="hide" widget="relative_time"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ========================================================= -->
+    <!-- VISTA DE BÚSQUEDA (Para poder filtrar fácilmente)         -->
+    <!-- ========================================================= -->
+    <record id="view_sismode_production_search" model="ir.ui.view">
+        <field name="name">sismode.production.overview.search</field>
+        <field name="model">sismode.production.overview</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="documentno"/>
+                <field name="cliente"/>
+                <field name="product_name"/>
+                <field name="product_code"/>
+                <filter string="En Proceso" name="filter_en_proceso" domain="[('estado_actual', '=', 'En Proceso')]"/>
+                <filter string="Finalizadas" name="filter_finalizado" domain="[('estado_actual', '=', 'Finalizado')]"/>
+                <separator/>
+                <filter string="Retrasadas" name="filter_overdue" domain="[('estado_actual', '!=', 'Finalizado'), ('fecha_prometida', '&lt;', current_date)]"/>
+                <group expand="0" string="Agrupar Por">
+                    <filter string="Cliente" name="group_by_cliente" context="{'group_by': 'cliente'}"/>
+                    <filter string="Estado" name="group_by_estado" context="{'group_by': 'estado_actual'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ACCIÓN DE SERVIDOR (Esta ya no la usamos en el menú, pero la dejamos por si la necesitas para un cron) -->
+    <record id="action_sync_idempiere_global" model="ir.actions.server">
+        <field name="name">🔄 Sincronizar con iDempiere (Auto)</field>
+        <field name="model_id" ref="model_sismode_production_overview"/>
+        <field name="state">code</field>
+        <field name="code">action = env['sismode.production.overview'].sync_idempiere_data(date_from, date_to)
+        </field>
+    </record>
+
+    <!-- ACCIÓN DE VENTANA (Menú Principal) -->
+    <record id="action_sismode_production" model="ir.actions.act_window">
+        <field name="name">Datos iDempiere (OPs)</field>
+        <field name="res_model">sismode.production.overview</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_sismode_production_search"/>
+        <field name="help" type="html">
+          <p class="o_view_nocontent_smiling_face">
+            Lista espejo de Órdenes de Producción
+          </p><p>
+            Usa el menú "⚡ Sincronizar por Fechas" para traer los datos.
+          </p>
+        </field>
+    </record>
+
+    <!-- ========================================================= -->
+    <!-- ESTRUCTURA DE MENÚS (REMOVIDA - SE USA EN ENGINEERING)    -->
+    <!-- ========================================================= -->
+    <!-- 
+    <menuitem id="menu_sismode_production"
+              name="Datos iDempiere (OPs)"
+              parent="menu_production_dashboard"
+              action="action_sismode_production"
+              sequence="10"/>
+
+    <menuitem id="menu_sync_manual_force"
+              name="⚡ Sincronizar por Fechas"
+              parent="menu_production_dashboard"
+              action="action_open_sync_wizard"
+              sequence="99"/>
+    -->
+</odoo>

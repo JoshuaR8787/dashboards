@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_dashboard_purchasing" model="ir.actions.client">
+            <field name="name">Tablero de Compras</field>
+            <field name="tag">dashboard_purchasing_action</field>
+        </record>
+
+        <menuitem 
+            id="menu_dashboard_purchasing" 
+            name="Compras" 
+            parent="menu_production_dashboards_root" 
+            action="action_dashboard_purchasing" 
+            sequence="9"/>
+    </data>
+</odoo>

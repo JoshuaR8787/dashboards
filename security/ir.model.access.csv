@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+access_sismode_production,sismode.production.overview,model_sismode_production_overview,base.group_user,1,1,1,1
+access_sismode_sync_wizard,sismode.sync.wizard,model_sismode_sync_wizard,base.group_user,1,1,1,1
+access_dashboard_engineering,Dashboard Engineering Access,model_dashboard_engineering,base.group_user,1,0,0,0

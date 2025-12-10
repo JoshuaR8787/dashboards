@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Management Dashboard Action -->
+        <record id="dashboard_management_action" model="ir.actions.client">
+            <field name="name">Tablero Gerencia</field>
+            <field name="tag">dashboard_management</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Engineering Dashboard Action -->
+        <record id="dashboard_engineering_action" model="ir.actions.client">
+            <field name="name">Tablero Ingeniería</field>
+            <field name="tag">dashboard_engineering</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Design Dashboard Action -->
+        <record id="dashboard_design_action" model="ir.actions.client">
+            <field name="name">Tablero Diseño</field>
+            <field name="tag">dashboard_design</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Planning Dashboard Action -->
+        <record id="dashboard_planning_action" model="ir.actions.client">
+            <field name="name">Tablero Planeación</field>
+            <field name="tag">dashboard_planning</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Enlistment Dashboard Action -->
+        <record id="dashboard_enlistment_action" model="ir.actions.client">
+            <field name="name">Tablero Alistamiento</field>
+            <field name="tag">dashboard_enlistment</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Raw Materials Dashboard Action -->
+        <record id="dashboard_raw_materials_action" model="ir.actions.client">
+            <field name="name">Tablero Materia Prima</field>
+            <field name="tag">dashboard_raw_materials</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Maintenance Dashboard Action -->
+        <record id="dashboard_maintenance_action" model="ir.actions.client">
+            <field name="name">Tablero Mantenimiento</field>
+            <field name="tag">dashboard_maintenance</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Continuous Improvement Dashboard Action -->
+        <record id="dashboard_continuous_improvement_action" model="ir.actions.client">
+            <field name="name">Tablero Mejora Continua</field>
+            <field name="tag">dashboard_continuous_improvement</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Product Dashboard Action -->
+        <record id="dashboard_product_action" model="ir.actions.client">
+            <field name="name">Tablero Producto</field>
+            <field name="tag">dashboard_product</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Purchasing Dashboard Action -->
+        <record id="dashboard_purchasing_action" model="ir.actions.client">
+            <field name="name">Tablero Compras</field>
+            <field name="tag">dashboard_purchasing</field>
+            <field name="target">main</field>
+        </record>
+    </data>
+</odoo>

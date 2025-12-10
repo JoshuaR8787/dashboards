@@ -1,0 +1,38 @@
+<odoo>
+    <record id="action_dashboard_engineering" model="ir.actions.client">
+        <field name="name">Dashboard de Control</field>
+        <field name="tag">dashboard_engineering_action</field>
+    </record>
+
+    <menuitem 
+        id="menu_sismode_engineering_root"
+        name="Ingeniería/Desarrollo"
+        sequence="5"
+        groups="base.group_user"
+    />
+
+    <menuitem 
+        id="menu_sismode_engineering_dashboard"
+        name="Dashboard de Control"
+        parent="menu_sismode_engineering_root"
+        action="action_dashboard_engineering"
+        sequence="1"
+    />
+    
+    <menuitem 
+        id="menu_sync_manual_engineering"
+        name="⚡ Sincronizar OPs (iDempiere)"
+        parent="menu_sismode_engineering_root" 
+        action="action_open_sync_wizard" 
+        sequence="99" 
+    />
+    
+    <menuitem 
+        id="menu_view_ops_engineering"
+        name="Órdenes de Producción (Espejo)"
+        parent="menu_sismode_engineering_root" 
+        action="action_sismode_production" 
+        sequence="10" 
+    />
+    
+</odoo>
