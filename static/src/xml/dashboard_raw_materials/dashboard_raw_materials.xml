@@ -1,31 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="production_dashboard_module_16.DashboardRawMaterials" owl="1">
-        <div class="o_dashboard_raw_materials h-100 overflow-auto bg-100">
-            <div class="d-flex justify-content-between align-items-center p-3 bg-white shadow-sm mb-4">
-                <div><h2 class="text-primary fw-bold m-0">Tablero de Materia Prima</h2><small class="text-muted">Gestión de Inventarios</small></div>
-                <div class="d-flex gap-2">
-                    <div class="input-group input-group-sm"><span class="input-group-text bg-light"><i class="fa fa-calendar"/></span><input type="date" class="form-control" t-model="state.date_from"/></div>
-                    <div class="input-group input-group-sm"><span class="input-group-text bg-light"><i class="fa fa-calendar"/></span><input type="date" class="form-control" t-model="state.date_to"/></div>
-                    <button class="btn btn-sm btn-primary" t-on-click="onRefresh"><i class="fa fa-refresh"/></button>
+        <DashboardLayout activeArea="'raw_materials'" activeSection="state.activeSection" onSectionChange.bind="onSectionChange">
+            
+            <div class="container-fluid p-4">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h4 class="fw-bold mb-1">Tablero de Materia Prima</h4>
+                        <small class="text-muted">Gestión de Inventarios y Abastecimiento</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <div class="input-group input-group-sm shadow-sm">
+                            <span class="input-group-text bg-white border-end-0"><i class="fa fa-calendar text-muted"/></span>
+                            <input type="date" class="form-control border-start-0 ps-0" t-model="state.date_from"/>
+                        </div>
+                        <div class="input-group input-group-sm shadow-sm">
+                            <span class="input-group-text bg-white border-end-0"><i class="fa fa-calendar text-muted"/></span>
+                            <input type="date" class="form-control border-start-0 ps-0" t-model="state.date_to"/>
+                        </div>
+                        <button class="btn btn-sm btn-primary shadow-sm" t-on-click="onRefresh">
+                            <i class="fa fa-refresh me-1"/> Actualizar
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div class="container-fluid pb-5">
+
+                <!-- KPI Cards Row -->
                 <div class="row g-3 mb-4">
-                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_inventario_total"/></h3><i class="fa fa-cubes text-primary opacity-25 fa-2x"/></div><h6 class="text-muted small">Inventario Total</h6></div></div></div>
-                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_bajo_stock"/></h3><i class="fa fa-exclamation-triangle text-warning opacity-25 fa-2x"/></div><h6 class="text-muted small">Bajo Stock</h6></div></div></div>
-                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_consumo_mensual"/></h3><i class="fa fa-arrow-down text-info opacity-25 fa-2x"/></div><h6 class="text-muted small">Consumo Mensual</h6></div></div></div>
-                    <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-start mb-2"><h3 class="fw-bold mb-0"><t t-esc="state.kpi_pedidos_pendientes"/></h3><i class="fa fa-shopping-cart text-success opacity-25 fa-2x"/></div><h6 class="text-muted small">Pedidos Pendientes</h6></div></div></div>
+                    <t t-set="kpis" t-value="[
+                        { label: 'Inventario Total', value: state.kpi_inventario_total, icon: 'fa-cubes', color: 'text-primary' },
+                        { label: 'Bajo Stock', value: state.kpi_bajo_stock, icon: 'fa-exclamation-triangle', color: 'text-warning' },
+                        { label: 'Consumo Mensual', value: state.kpi_consumo_mensual, icon: 'fa-arrow-down', color: 'text-info' },
+                        { label: 'Pedidos Pendientes', value: state.kpi_pedidos_pendientes, icon: 'fa-shopping-cart', color: 'text-success' }
+                    ]"/>
+
+                    <t t-foreach="kpis" t-as="kpi" t-key="kpi.label">
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <div class="kpi-card h-100">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h3 class="fw-bold mb-0"><t t-esc="kpi.value"/></h3>
+                                    <i t-attf-class="fa {{kpi.icon}} {{kpi.color}} opacity-25 fa-2x"/>
+                                </div>
+                                <h6 class="text-muted small mb-0"><t t-esc="kpi.label"/></h6>
+                            </div>
+                        </div>
+                    </t>
                 </div>
+
+                <!-- Charts and Details -->
                 <div class="row g-3">
+                    <!-- Left Column -->
                     <div class="col-lg-6">
-                        <div class="card border-0 shadow-sm"><div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold m-0">Distribución de Inventario</h6></div><div class="card-body"><div style="height: 300px;"><canvas t-ref="chartInventarioRef"></canvas></div></div></div>
+                        <div class="dashboard-card mb-3">
+                            <div class="card-header">
+                                <h6 class="fw-bold text-dark">Distribución de Inventario</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;">
+                                    <canvas t-ref="chartInventarioRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Right Column -->
                     <div class="col-lg-6">
-                        <div class="card border-0 shadow-sm"><div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold m-0">Consumo Mensual</h6></div><div class="card-body"><div style="height: 300px;"><canvas t-ref="chartConsumoRef"></canvas></div></div></div>
+                        <div class="dashboard-card mb-3">
+                            <div class="card-header">
+                                <h6 class="fw-bold text-dark">Consumo Mensual</h6>
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;">
+                                    <canvas t-ref="chartConsumoRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </DashboardLayout>
     </t>
 </templates>

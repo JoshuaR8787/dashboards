@@ -1,0 +1,147 @@
+/* SISMODE Production Dashboard Theme */
+
+// --- Variables ---
+$sismode-primary: #0d6efd; // Replace with exact Figma hex
+$sismode-secondary: #6c757d;
+$sismode-success: #198754;
+$sismode-warning: #ffc107;
+$sismode-danger: #dc3545;
+$sismode-info: #0dcaf0;
+$sismode-dark: #212529;
+$sismode-light: #f8f9fa;
+
+$font-family-base: 'Inter', 'Roboto', sans-serif; // Fallback for Granat
+
+// --- Mixins ---
+@mixin dashboard-card {
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: none;
+    transition: transform 0.2s ease-in-out;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+}
+
+// --- Global Styles ---
+.o_production_dashboard {
+    font-family: $font-family-base;
+    background-color: #f0f2f5;
+    min-height: 100vh;
+
+    h1, h2, h3, h4, h5, h6 {
+        font-weight: 600;
+        color: $sismode-dark;
+    }
+
+    .text-primary { color: $sismode-primary !important; }
+    .text-success { color: $sismode-success !important; }
+    .text-warning { color: $sismode-warning !important; }
+    .text-danger { color: $sismode-danger !important; }
+
+    // --- Components ---
+    .dashboard-card {
+        @include dashboard-card;
+        
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 1rem 1.25rem;
+            
+            h6 { margin-bottom: 0; }
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+    }
+
+    .kpi-card {
+        @include dashboard-card;
+        padding: 1.25rem;
+        
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .kpi-label {
+            color: $sismode-secondary;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .kpi-icon {
+            opacity: 0.2;
+            font-size: 2.5rem;
+        }
+    }
+
+    // --- Navigation ---
+    .dashboard-nav-top {
+        background: white;
+        border-bottom: 1px solid #e0e0e0;
+        padding: 0.5rem 1rem;
+        
+        .nav-link {
+            color: $sismode-secondary;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            
+            &:hover, &.active {
+                color: $sismode-primary;
+                background-color: rgba($sismode-primary, 0.05);
+            }
+        }
+    }
+
+    .dashboard-sidebar {
+        width: 250px;
+        background: white;
+        border-right: 1px solid #e0e0e0;
+        height: 100%;
+        position: fixed;
+        top: 0; // Adjust based on Odoo header
+        left: 0;
+        padding-top: 1rem;
+        z-index: 100;
+
+        .sidebar-header {
+            padding: 0 1.5rem 1rem;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 1rem;
+        }
+
+        .nav-item {
+            padding: 0.25rem 1rem;
+            
+            .nav-link {
+                color: $sismode-dark;
+                border-radius: 0.25rem;
+                padding: 0.5rem 1rem;
+                
+                &:hover {
+                    background-color: #f8f9fa;
+                }
+                
+                &.active {
+                    background-color: rgba($sismode-primary, 0.1);
+                    color: $sismode-primary;
+                    font-weight: 600;
+                }
+                
+                i { width: 20px; text-align: center; margin-right: 0.5rem; }
+            }
+        }
+    }
+    
+    .dashboard-content {
+        margin-left: 250px; // Match sidebar width
+        padding: 1.5rem;
+    }
+}

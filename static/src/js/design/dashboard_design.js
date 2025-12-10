@@ -3,29 +3,8 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-
-const COLORS = {
-    primary: '#0d6efd',
-    success: '#198754',
-    warning: '#ffc107',
-    danger: '#dc3545',
-    info: '#0dcaf0',
-    secondary: '#6c757d',
-};
-
-function loadExternalLibrary(url) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${url}"]`)) {
-            return resolve();
-        }
-        const script = document.createElement("script");
-        script.type = "text/javascript";
-        script.src = url;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Error loading script: ${url}`));
-        document.head.appendChild(script);
-    });
-}
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { loadChartJs, createLineChart, createDoughnutChart, COLORS } from "../shared/dashboard_utils";
 
 export class DashboardDesign extends Component {
     setup() {
@@ -35,6 +14,7 @@ export class DashboardDesign extends Component {
         this.state = useState({
             date_from: new Date().toISOString().split('T')[0],
             date_to: new Date().toISOString().split('T')[0],
+            activeSection: 'overview',
 
             // KPIs
             kpi_disenos_nuevos: 0,
@@ -53,11 +33,7 @@ export class DashboardDesign extends Component {
         this.chartAprobacionRef = useRef("chartAprobacionRef");
 
         onWillStart(async () => {
-            try {
-                await loadExternalLibrary("https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js");
-            } catch (e) {
-                console.error("Failed to load Chart.js", e);
-            }
+            await loadChartJs();
             await this.loadData();
         });
 
@@ -84,57 +60,18 @@ export class DashboardDesign extends Component {
     }
 
     async renderCharts() {
-        if (typeof window.Chart === 'undefined') return;
+        createLineChart(this.chartTendenciaRef, {
+            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+            datasets: [{ label: 'Diseños', data: [8, 12, 10, 15, 13, 12], color: COLORS.primary }],
+            legend: false
+        });
 
-        // Tendencia Chart
-        if (this.chartTendenciaRef.el) {
-            new window.Chart(this.chartTendenciaRef.el, {
-                type: 'line',
-                data: {
-                    labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-                    datasets: [{
-                        label: 'Diseños',
-                        data: [8, 12, 10, 15, 13, 12],
-                        borderColor: COLORS.primary,
-                        backgroundColor: COLORS.primary + '20',
-                        tension: 0.4,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } }
-                }
-            });
-        }
+        createDoughnutChart(this.chartCategoriaRef, {
+            labels: ['Empaques', 'Etiquetas', 'Cajas', 'Otros'],
+            data: [35, 30, 25, 10],
+            colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.secondary]
+        });
 
-        // Categoría Chart (Doughnut)
-        if (this.chartCategoriaRef.el) {
-            new window.Chart(this.chartCategoriaRef.el, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Empaques', 'Etiquetas', 'Cajas', 'Otros'],
-                    datasets: [{
-                        data: [35, 30, 25, 10],
-                        backgroundColor: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.secondary],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'right',
-                            labels: { boxWidth: 12, usePointStyle: true }
-                        }
-                    }
-                }
-            });
-        }
-
-        // Tiempo Aprobación Chart
         if (this.chartAprobacionRef.el) {
             new window.Chart(this.chartAprobacionRef.el, {
                 type: 'bar',
@@ -151,18 +88,23 @@ export class DashboardDesign extends Component {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
+                    scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } }, x: { grid: { display: false } } }
                 }
             });
         }
     }
 
+    onSectionChange(sectionId) {
+        this.state.activeSection = sectionId;
+    }
+
     async onRefresh() {
         await this.loadData();
+        await this.renderCharts();
     }
 }
 
 DashboardDesign.template = "production_dashboard_module_16.DashboardDesign";
+DashboardDesign.components = { DashboardLayout };
+
 registry.category("actions").add("dashboard_design_action", DashboardDesign);

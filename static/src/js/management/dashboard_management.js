@@ -3,29 +3,8 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-
-const COLORS = {
-    primary: '#0d6efd',
-    success: '#198754',
-    warning: '#ffc107',
-    danger: '#dc3545',
-    info: '#0dcaf0',
-    secondary: '#6c757d',
-};
-
-function loadExternalLibrary(url) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${url}"]`)) {
-            return resolve();
-        }
-        const script = document.createElement("script");
-        script.type = "text/javascript";
-        script.src = url;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Error loading script: ${url}`));
-        document.head.appendChild(script);
-    });
-}
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { loadChartJs, createLineChart, createDoughnutChart, formatCurrency, COLORS } from "../shared/dashboard_utils";
 
 export class DashboardManagement extends Component {
     setup() {
@@ -35,6 +14,7 @@ export class DashboardManagement extends Component {
         this.state = useState({
             date_from: new Date().toISOString().split('T')[0],
             date_to: new Date().toISOString().split('T')[0],
+            activeSection: 'overview', // Default sidebar section
 
             // KPIs
             kpi_ordenes_aprobadas: 0,
@@ -69,11 +49,7 @@ export class DashboardManagement extends Component {
         this.chartValorProduccionRef = useRef("chartValorProduccionRef");
 
         onWillStart(async () => {
-            try {
-                await loadExternalLibrary("https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js");
-            } catch (e) {
-                console.error("Failed to load Chart.js", e);
-            }
+            await loadChartJs();
             await this.loadData();
         });
 
@@ -83,10 +59,7 @@ export class DashboardManagement extends Component {
     }
 
     async loadData() {
-        // Mock data for now - in real implementation this would be an ORM call
-        // const result = await this.orm.call("dashboard.management", "get_dashboard_data", [], { ... });
-
-        // Simulating data from Figma
+        // Mock data - replace with ORM calls later
         this.state.kpi_ordenes_aprobadas = 53;
         this.state.kpi_nuevos_disenos = 12;
         this.state.kpi_reabastecimiento = 0;
@@ -107,75 +80,77 @@ export class DashboardManagement extends Component {
     }
 
     async renderCharts() {
-        if (typeof window.Chart === 'undefined') return;
+        createLineChart(this.chartRetrasosLiberacionRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Retrasos', data: [10, 15, 8, 12, 15], color: COLORS.danger }],
+            legend: false, hideScales: true
+        });
 
-        // Helper to create simple charts
-        const createLineChart = (ref, label, data, color) => {
-            if (!ref.el) return;
-            new window.Chart(ref.el, {
-                type: 'line',
-                data: {
-                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-                    datasets: [{
-                        label: label,
-                        data: data,
-                        borderColor: color,
-                        tension: 0.4,
-                        fill: true,
-                        backgroundColor: color + '20'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { x: { display: false }, y: { display: false } }
-                }
-            });
-        };
+        createLineChart(this.chartViolacionCuerdaRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Violaciones', data: [5, 8, 3, 11, 6], color: COLORS.warning }],
+            legend: false, hideScales: true
+        });
 
-        const createDoughnutChart = (ref, labels, data, colors) => {
-            if (!ref.el) return;
-            new window.Chart(ref.el, {
-                type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: data,
-                        backgroundColor: colors,
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    cutout: '70%'
-                }
-            });
-        };
+        createLineChart(this.chartOrdenesAtrasadasRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Atrasadas', data: [2, 1, 0, 2, 0], color: COLORS.danger }],
+            legend: false, hideScales: true
+        });
 
-        createLineChart(this.chartRetrasosLiberacionRef, 'Retrasos', [10, 15, 8, 12, 15], COLORS.danger);
-        createLineChart(this.chartViolacionCuerdaRef, 'Violaciones', [5, 8, 3, 11, 6], COLORS.warning);
-        createLineChart(this.chartOrdenesAtrasadasRef, 'Atrasadas', [2, 1, 0, 2, 0], COLORS.danger);
-        createLineChart(this.chartRendimientoEntregaRef, 'Entrega', [85, 88, 90, 92, 90], COLORS.success);
-        createLineChart(this.chartCargaPlaneadaRef, 'Carga', [100, 120, 110, 130, 125], COLORS.info);
-        createLineChart(this.chartVariacionMPRef, 'Variación', [200, 250, 150, 300, 250], COLORS.warning);
-        createLineChart(this.chartValorProduccionRef, 'Valor', [2000, 2200, 2100, 2400, 2464], COLORS.success);
+        createLineChart(this.chartRendimientoEntregaRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Entrega', data: [85, 88, 90, 92, 90], color: COLORS.success }],
+            legend: false, hideScales: true
+        });
 
-        createDoughnutChart(this.chartMantenimientoRef, ['Preventivo', 'Correctivo'], [75, 25], [COLORS.success, COLORS.danger]);
-        createDoughnutChart(this.chartProyectosRef, ['Completado', 'Pendiente'], [85, 15], [COLORS.primary, COLORS.secondary]);
+        createLineChart(this.chartCargaPlaneadaRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Carga', data: [100, 120, 110, 130, 125], color: COLORS.info }],
+            legend: false, hideScales: true
+        });
+
+        createLineChart(this.chartVariacionMPRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Variación', data: [200, 250, 150, 300, 250], color: COLORS.warning }],
+            legend: false, hideScales: true
+        });
+
+        createLineChart(this.chartValorProduccionRef, {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{ label: 'Valor', data: [2000, 2200, 2100, 2400, 2464], color: COLORS.success }],
+            legend: false, hideScales: true
+        });
+
+        createDoughnutChart(this.chartMantenimientoRef, {
+            labels: ['Preventivo', 'Correctivo'],
+            data: [75, 25],
+            colors: [COLORS.success, COLORS.danger]
+        });
+
+        createDoughnutChart(this.chartProyectosRef, {
+            labels: ['Completado', 'Pendiente'],
+            data: [85, 15],
+            colors: [COLORS.primary, COLORS.secondary]
+        });
     }
 
-    formatCurrency(value) {
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+    formatCurrency(val) { return formatCurrency(val); }
+
+    onSectionChange(sectionId) {
+        this.state.activeSection = sectionId;
+        // In a real app, this might scroll to a section or toggle visibility
     }
 
     async onRefresh() {
         await this.loadData();
-        // In reality, we would need to destroy and re-render charts or update them
+        // Re-render charts if needed, or update chart instances
+        // Simplified for now:
+        await this.renderCharts();
     }
 }
 
 DashboardManagement.template = "production_dashboard_module_16.DashboardManagement";
+DashboardManagement.components = { DashboardLayout };
+
 registry.category("actions").add("dashboard_management_action", DashboardManagement);

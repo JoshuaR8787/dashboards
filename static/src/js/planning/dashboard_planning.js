@@ -3,29 +3,8 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-
-const COLORS = {
-    primary: '#0d6efd',
-    success: '#198754',
-    warning: '#ffc107',
-    danger: '#dc3545',
-    info: '#0dcaf0',
-    secondary: '#6c757d',
-};
-
-function loadExternalLibrary(url) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${url}"]`)) {
-            return resolve();
-        }
-        const script = document.createElement("script");
-        script.type = "text/javascript";
-        script.src = url;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Error loading script: ${url}`));
-        document.head.appendChild(script);
-    });
-}
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { loadChartJs, createDoughnutChart, COLORS } from "../shared/dashboard_utils";
 
 export class DashboardPlanning extends Component {
     setup() {
@@ -35,6 +14,7 @@ export class DashboardPlanning extends Component {
         this.state = useState({
             date_from: new Date().toISOString().split('T')[0],
             date_to: new Date().toISOString().split('T')[0],
+            activeSection: 'overview',
 
             // KPIs
             kpi_ordenes_planificadas: 0,
@@ -52,11 +32,7 @@ export class DashboardPlanning extends Component {
         this.chartCapacidadRef = useRef("chartCapacidadRef");
 
         onWillStart(async () => {
-            try {
-                await loadExternalLibrary("https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js");
-            } catch (e) {
-                console.error("Failed to load Chart.js", e);
-            }
+            await loadChartJs();
             await this.loadData();
         });
 
@@ -83,37 +59,30 @@ export class DashboardPlanning extends Component {
     async renderCharts() {
         if (typeof window.Chart === 'undefined') return;
 
-        // Cumplimiento Chart
+        // Cumplimiento Chart (Stacked Bar)
         if (this.chartCumplimientoRef.el) {
             new window.Chart(this.chartCumplimientoRef.el, {
                 type: 'bar',
                 data: {
                     labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'],
                     datasets: [
-                        {
-                            label: 'A Tiempo',
-                            data: [85, 90, 88, 89],
-                            backgroundColor: COLORS.success,
-                        },
-                        {
-                            label: 'Con Retraso',
-                            data: [15, 10, 12, 11],
-                            backgroundColor: COLORS.danger,
-                        }
+                        { label: 'A Tiempo', data: [85, 90, 88, 89], backgroundColor: COLORS.success },
+                        { label: 'Con Retraso', data: [15, 10, 12, 11], backgroundColor: COLORS.danger }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { stacked: true },
-                        y: { stacked: true, beginAtZero: true, max: 100 }
-                    }
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, max: 100, grid: { borderDash: [2, 4] } }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
                 }
             });
         }
 
-        // Carga Chart
+        // Carga Chart (Bar)
         if (this.chartCargaRef.el) {
             new window.Chart(this.chartCargaRef.el, {
                 type: 'bar',
@@ -131,14 +100,29 @@ export class DashboardPlanning extends Component {
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        y: { beginAtZero: true, max: 100 }
+                        y: { beginAtZero: true, max: 100, grid: { borderDash: [2, 4] } },
+                        x: { grid: { display: false } }
                     }
                 }
             });
         }
 
         // Capacidad Chart (Gauge-style doughnut)
+        createDoughnutChart(this.chartCapacidadRef, {
+            labels: ['Utilizada', 'Disponible'],
+            data: [76, 24],
+            colors: [COLORS.primary, '#e9ecef']
+        });
+        // Note: createDoughnutChart is generic, for gauge style we might need custom options or just use it as is for now.
+        // Let's stick to the generic one for consistency, or customize if needed. 
+        // The generic one is a full doughnut. If we want gauge, we need custom config.
+        // Re-implementing custom gauge here for better visual match:
         if (this.chartCapacidadRef.el) {
+            // Destroy if exists (not handled in this simple version but good practice)
+            // Re-drawing using window.Chart directly for custom options
+            const chart = window.Chart.getChart(this.chartCapacidadRef.el);
+            if (chart) chart.destroy();
+
             new window.Chart(this.chartCapacidadRef.el, {
                 type: 'doughnut',
                 data: {
@@ -154,18 +138,24 @@ export class DashboardPlanning extends Component {
                     maintainAspectRatio: false,
                     circumference: 180,
                     rotation: -90,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '75%'
                 }
             });
         }
     }
 
+    onSectionChange(sectionId) {
+        this.state.activeSection = sectionId;
+    }
+
     async onRefresh() {
         await this.loadData();
+        await this.renderCharts();
     }
 }
 
 DashboardPlanning.template = "production_dashboard_module_16.DashboardPlanning";
+DashboardPlanning.components = { DashboardLayout };
+
 registry.category("actions").add("dashboard_planning_action", DashboardPlanning);
