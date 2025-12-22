@@ -2,86 +2,110 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-import { DashboardLayout } from "../shared/dashboard_layout";
-import { loadChartJs, createDoughnutChart, createLineChart, COLORS } from "../shared/dashboard_utils";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { loadChartJs, createLineChart, createDoughnutChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
 
 export class DashboardProduct extends Component {
     setup() {
-        this.orm = useService("orm");
         this.action = useService("action");
+        this.dashboardData = useService("dashboard_data");
 
         this.state = useState({
-            date_from: new Date().toISOString().split('T')[0],
-            date_to: new Date().toISOString().split('T')[0],
-            activeSection: 'overview',
-
-            // KPIs
-            kpi_productos_activos: 0,
-            kpi_lanzamientos: 0,
-            kpi_en_desarrollo: 0,
-            kpi_aprobados: 0,
+            currentDate: new Date().toLocaleDateString(),
+            kpi_calidad_producto: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
+            kpi_tasa_defectos: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
+            kpi_produccion_diaria: { value: 0, trend: 'neutral', percentage: 0, unit: 'unidades' },
         });
 
-        // Chart refs
-        this.chartProductosRef = useRef("chartProductosRef");
-        this.chartDesarrolloRef = useRef("chartDesarrolloRef");
+        this.qualityChartRef = useRef("qualityChart");
+        this.defectsChartRef = useRef("defectsChart");
+        this.charts = {};
 
         onWillStart(async () => {
             await loadChartJs();
-            await this.loadData();
         });
 
-        onMounted(async () => {
-            await this.renderCharts();
+        onMounted(() => {
+            this.startRealTimeUpdates();
+        });
+
+        onWillUnmount(() => {
+            this.dashboardData.stopAllPolling();
         });
     }
 
-    async loadData() {
-        // Mock data - replace with actual ORM calls
-        this.state.kpi_productos_activos = 125;
-        this.state.kpi_lanzamientos = 8;
-        this.state.kpi_en_desarrollo = 12;
-        this.state.kpi_aprobados = 6;
-    }
-
-    async renderCharts() {
-        createDoughnutChart(this.chartProductosRef, {
-            labels: ['Cajas', 'Etiquetas', 'Empaques', 'Otros'],
-            data: [40, 30, 20, 10],
-            colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info]
-        });
-
-        if (this.chartDesarrolloRef.el) {
-            new window.Chart(this.chartDesarrolloRef.el, {
-                type: 'bar',
-                data: {
-                    labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-                    datasets: [{ label: 'Productos', data: [6, 8, 7, 10, 9, 8], backgroundColor: COLORS.primary }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true, grid: { borderDash: [2, 4] } },
-                        x: { grid: { display: false } }
-                    }
+    async startRealTimeUpdates() {
+        // Poll KPIs
+        this.dashboardData.startPolling(
+            "/simulation/api/pr/kpis",
+            (data) => {
+                if (data) {
+                    this.state.kpi_calidad_producto = data.kpi_calidad_producto;
+                    this.state.kpi_tasa_defectos = data.kpi_tasa_defectos;
+                    this.state.kpi_produccion_diaria = data.kpi_produccion_diaria;
                 }
+            },
+            5000
+        );
+
+        // Poll Quality Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pr/quality",
+            (data) => this.updateQualityChart(data),
+            10000
+        );
+
+        // Poll Defects Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pr/defects",
+            (data) => this.updateDefectsChart(data),
+            10000
+        );
+    }
+
+    updateQualityChart(data) {
+        if (!data || !this.qualityChartRef.el) return;
+
+        if (this.charts.quality) {
+            this.charts.quality.data.labels = data.labels;
+            this.charts.quality.data.datasets = data.datasets.map(ds => ({
+                label: ds.label,
+                data: ds.data,
+                borderColor: ds.color,
+                backgroundColor: ds.color + '20',
+                tension: 0.4,
+                fill: true
+            }));
+            this.charts.quality.update();
+        } else {
+            this.charts.quality = createLineChart(this.qualityChartRef.el, {
+                labels: data.labels,
+                datasets: data.datasets
             });
         }
     }
 
-    onSectionChange(sectionId) {
-        this.state.activeSection = sectionId;
+    updateDefectsChart(data) {
+        if (!data || !this.defectsChartRef.el) return;
+
+        if (this.charts.defects) {
+            this.charts.defects.data.labels = data.labels;
+            this.charts.defects.data.datasets[0].data = data.data;
+            this.charts.defects.data.datasets[0].backgroundColor = data.colors;
+            this.charts.defects.update();
+        } else {
+            this.charts.defects = createDoughnutChart(this.defectsChartRef.el, {
+                labels: data.labels,
+                data: data.data,
+                colors: data.colors
+            });
+        }
     }
 
-    async onRefresh() {
-        await this.loadData();
-        await this.renderCharts();
+    onNavigate(view) {
+        console.log("Navigating to:", view);
     }
 }
 
 DashboardProduct.template = "production_dashboard_module_16.DashboardProduct";
-DashboardProduct.components = { DashboardLayout };
-
 registry.category("actions").add("dashboard_product_action", DashboardProduct);

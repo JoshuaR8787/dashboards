@@ -17,26 +17,44 @@ export const COLORS = {
  * Loads Chart.js library if not already loaded.
  * In Odoo 16+, Chart.js is often bundled, but we ensure it's available.
  */
+/**
+ * Loads Chart.js library if not already loaded.
+ * Ensures window.Chart is a valid constructor.
+ */
 export async function loadChartJs() {
-    if (typeof window.Chart === 'undefined') {
-        // Try loading from Odoo's web client assets or fallback to CDN if absolutely necessary (avoiding CDN in prod is better)
-        // For this environment, we'll assume we might need to load it dynamically if not present.
-        // Ideally, add 'web.chartjs_lib' to depends in manifest, but here is a safe loader:
-        try {
-            await loadBundle("web.chartjs_lib"); 
-        } catch (e) {
-            console.warn("Could not load web.chartjs_lib bundle, falling back to CDN or checking window.");
-            if (typeof window.Chart === 'undefined') {
-                 await new Promise((resolve, reject) => {
-                    const script = document.createElement("script");
-                    script.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js";
-                    script.onload = resolve;
-                    script.onerror = reject;
-                    document.head.appendChild(script);
-                });
-            }
-        }
+    const isChartValid = () => typeof window.Chart === 'function';
+
+    if (isChartValid()) return window.Chart;
+
+    try {
+        // Try loading Odoo's bundled Chart.js
+        await loadBundle("web.chartjs_lib");
+        if (isChartValid()) return window.Chart;
+    } catch (e) {
+        console.warn("Odoo web.chartjs_lib bundle load failed or did not provide window.Chart:", e);
     }
+
+    // Check if Chart is namespaced (e.g. window.Chart.Chart) which happens in some bundlers
+    if (!isChartValid() && typeof window.Chart === 'object' && typeof window.Chart.Chart === 'function') {
+        window.Chart = window.Chart.Chart;
+        return window.Chart;
+    }
+
+    // Fallback to CDN if still not available
+    if (!isChartValid()) {
+        console.log("Loading Chart.js from CDN...");
+        await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js";
+            script.onload = () => {
+                if (isChartValid()) resolve();
+                else reject(new Error("Chart.js CDN loaded but window.Chart is still not a constructor"));
+            };
+            script.onerror = () => reject(new Error("Failed to load Chart.js from CDN"));
+            document.head.appendChild(script);
+        });
+    }
+
     return window.Chart;
 }
 
@@ -47,7 +65,7 @@ export async function loadChartJs() {
  */
 export function createLineChart(el, config) {
     if (!el) return null;
-    
+
     const datasets = config.datasets.map(ds => ({
         label: ds.label,
         data: ds.data,

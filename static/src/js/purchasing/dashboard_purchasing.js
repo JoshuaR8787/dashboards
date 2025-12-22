@@ -2,88 +2,110 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-import { DashboardLayout } from "../shared/dashboard_layout";
-import { loadChartJs, createLineChart, COLORS } from "../shared/dashboard_utils";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { loadChartJs, createLineChart, createDoughnutChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
 
 export class DashboardPurchasing extends Component {
     setup() {
-        this.orm = useService("orm");
         this.action = useService("action");
+        this.dashboardData = useService("dashboard_data");
 
         this.state = useState({
-            date_from: new Date().toISOString().split('T')[0],
-            date_to: new Date().toISOString().split('T')[0],
-            activeSection: 'overview',
-
-            // KPIs
-            kpi_ordenes_compra: 0,
-            kpi_por_recibir: 0,
-            kpi_gasto_mensual: 0,
-            kpi_proveedores_activos: 0,
+            currentDate: new Date().toLocaleDateString(),
+            kpi_ordenes_pendientes: { value: 0, trend: 'neutral', percentage: 0 },
+            kpi_ahorro_negociacion: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
+            kpi_tiempo_entrega: { value: 0, trend: 'neutral', percentage: 0, unit: 'días' },
         });
 
-        // Chart refs
-        this.chartComprasRef = useRef("chartComprasRef");
-        this.chartProveedoresRef = useRef("chartProveedoresRef");
+        this.ordersChartRef = useRef("ordersChart");
+        this.vendorsChartRef = useRef("vendorsChart");
+        this.charts = {};
 
         onWillStart(async () => {
             await loadChartJs();
-            await this.loadData();
         });
 
-        onMounted(async () => {
-            await this.renderCharts();
+        onMounted(() => {
+            this.startRealTimeUpdates();
+        });
+
+        onWillUnmount(() => {
+            this.dashboardData.stopAllPolling();
         });
     }
 
-    async loadData() {
-        // Mock data - replace with actual ORM calls
-        this.state.kpi_ordenes_compra = 32;
-        this.state.kpi_por_recibir = 8;
-        this.state.kpi_gasto_mensual = 45000;
-        this.state.kpi_proveedores_activos = 18;
-    }
-
-    async renderCharts() {
-        if (typeof window.Chart === 'undefined') return;
-
-        createLineChart(this.chartComprasRef, {
-            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-            datasets: [{ label: 'Gasto $', data: [40000, 42000, 44000, 43000, 45000, 45000], color: COLORS.primary, fill: true }],
-            legend: false
-        });
-
-        if (this.chartProveedoresRef.el) {
-            new window.Chart(this.chartProveedoresRef.el, {
-                type: 'bar',
-                data: {
-                    labels: ['Tintas', 'Papel', 'Cartón', 'Adhesivos', 'Otros'],
-                    datasets: [{ label: 'Proveedores', data: [5, 4, 3, 3, 3], backgroundColor: COLORS.success }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true, grid: { borderDash: [2, 4] } },
-                        x: { grid: { display: false } }
-                    }
+    async startRealTimeUpdates() {
+        // Poll KPIs
+        this.dashboardData.startPolling(
+            "/simulation/api/pu/kpis",
+            (data) => {
+                if (data) {
+                    this.state.kpi_ordenes_pendientes = data.kpi_ordenes_pendientes;
+                    this.state.kpi_ahorro_negociacion = data.kpi_ahorro_negociacion;
+                    this.state.kpi_tiempo_entrega = data.kpi_tiempo_entrega;
                 }
+            },
+            5000
+        );
+
+        // Poll Orders Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pu/orders",
+            (data) => this.updateOrdersChart(data),
+            10000
+        );
+
+        // Poll Vendors Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pu/vendors",
+            (data) => this.updateVendorsChart(data),
+            10000
+        );
+    }
+
+    updateOrdersChart(data) {
+        if (!data || !this.ordersChartRef.el) return;
+
+        if (this.charts.orders) {
+            this.charts.orders.data.labels = data.labels;
+            this.charts.orders.data.datasets = data.datasets.map(ds => ({
+                label: ds.label,
+                data: ds.data,
+                borderColor: ds.color,
+                backgroundColor: ds.color + '20',
+                tension: 0.4,
+                fill: true
+            }));
+            this.charts.orders.update();
+        } else {
+            this.charts.orders = createLineChart(this.ordersChartRef.el, {
+                labels: data.labels,
+                datasets: data.datasets
             });
         }
     }
 
-    onSectionChange(sectionId) {
-        this.state.activeSection = sectionId;
+    updateVendorsChart(data) {
+        if (!data || !this.vendorsChartRef.el) return;
+
+        if (this.charts.vendors) {
+            this.charts.vendors.data.labels = data.labels;
+            this.charts.vendors.data.datasets[0].data = data.data;
+            this.charts.vendors.data.datasets[0].backgroundColor = data.colors;
+            this.charts.vendors.update();
+        } else {
+            this.charts.vendors = createDoughnutChart(this.vendorsChartRef.el, {
+                labels: data.labels,
+                data: data.data,
+                colors: data.colors
+            });
+        }
     }
 
-    async onRefresh() {
-        await this.loadData();
-        await this.renderCharts();
+    onNavigate(view) {
+        console.log("Navigating to:", view);
     }
 }
 
 DashboardPurchasing.template = "production_dashboard_module_16.DashboardPurchasing";
-DashboardPurchasing.components = { DashboardLayout };
-
 registry.category("actions").add("dashboard_purchasing_action", DashboardPurchasing);

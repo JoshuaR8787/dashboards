@@ -2,160 +2,136 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-import { DashboardLayout } from "../shared/dashboard_layout";
-import { loadChartJs, createDoughnutChart, COLORS } from "../shared/dashboard_utils";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { loadChartJs, createLineChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
 
 export class DashboardPlanning extends Component {
     setup() {
-        this.orm = useService("orm");
         this.action = useService("action");
+        this.dashboardData = useService("dashboard_data");
 
         this.state = useState({
-            date_from: new Date().toISOString().split('T')[0],
-            date_to: new Date().toISOString().split('T')[0],
-            activeSection: 'overview',
-
-            // KPIs
-            kpi_ordenes_planificadas: 0,
-            kpi_cumplimiento: 0,
-            kpi_capacidad_utilizada: 0,
-            kpi_retrasos: 0,
-
-            // Detailed Data
-            entregas_criticas: [],
+            currentDate: new Date().toLocaleDateString(),
+            kpi_cumplimiento_plan: { value: 0, trend: 'neutral', percentage: 0 },
+            kpi_ordenes_programadas: { value: 0, trend: 'neutral', percentage: 0 },
+            kpi_eficiencia_planificacion: { value: 0, trend: 'neutral', percentage: 0 },
         });
 
-        // Chart refs
-        this.chartCumplimientoRef = useRef("chartCumplimientoRef");
-        this.chartCargaRef = useRef("chartCargaRef");
-        this.chartCapacidadRef = useRef("chartCapacidadRef");
+        this.scheduleChartRef = useRef("scheduleChart");
+        this.resourcesChartRef = useRef("resourcesChart");
+        this.charts = {};
 
         onWillStart(async () => {
             await loadChartJs();
-            await this.loadData();
         });
 
-        onMounted(async () => {
-            await this.renderCharts();
+        onMounted(() => {
+            this.startRealTimeUpdates();
+        });
+
+        onWillUnmount(() => {
+            this.dashboardData.stopAllPolling();
         });
     }
 
-    async loadData() {
-        // Mock data - replace with actual ORM calls
-        this.state.kpi_ordenes_planificadas = 45;
-        this.state.kpi_cumplimiento = 89;
-        this.state.kpi_capacidad_utilizada = 76;
-        this.state.kpi_retrasos = 3;
-
-        this.state.entregas_criticas = [
-            { op: 'OP-2401', cliente: 'Cliente A', fecha: 'Hoy', urgencia_color: 'danger' },
-            { op: 'OP-2402', cliente: 'Cliente B', fecha: 'Mañana', urgencia_color: 'warning' },
-            { op: 'OP-2403', cliente: 'Cliente C', fecha: '2 días', urgencia_color: 'info' },
-            { op: 'OP-2404', cliente: 'Cliente D', fecha: '3 días', urgencia_color: 'secondary' },
-        ];
-    }
-
-    async renderCharts() {
-        if (typeof window.Chart === 'undefined') return;
-
-        // Cumplimiento Chart (Stacked Bar)
-        if (this.chartCumplimientoRef.el) {
-            new window.Chart(this.chartCumplimientoRef.el, {
-                type: 'bar',
-                data: {
-                    labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'],
-                    datasets: [
-                        { label: 'A Tiempo', data: [85, 90, 88, 89], backgroundColor: COLORS.success },
-                        { label: 'Con Retraso', data: [15, 10, 12, 11], backgroundColor: COLORS.danger }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        x: { stacked: true, grid: { display: false } },
-                        y: { stacked: true, beginAtZero: true, max: 100, grid: { borderDash: [2, 4] } }
-                    },
-                    plugins: { legend: { position: 'bottom' } }
+    async startRealTimeUpdates() {
+        // Poll KPIs
+        this.dashboardData.startPolling(
+            "/simulation/api/pl/kpis",
+            (data) => {
+                if (data) {
+                    this.state.kpi_cumplimiento_plan = data.kpi_cumplimiento_plan;
+                    this.state.kpi_ordenes_programadas = data.kpi_ordenes_programadas;
+                    this.state.kpi_eficiencia_planificacion = data.kpi_eficiencia_planificacion;
                 }
+            },
+            5000
+        );
+
+        // Poll Schedule Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pl/schedule",
+            (data) => this.updateScheduleChart(data),
+            10000
+        );
+
+        // Poll Resources Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/pl/resources",
+            (data) => this.updateResourcesChart(data),
+            10000
+        );
+    }
+
+    updateScheduleChart(data) {
+        if (!data || !this.scheduleChartRef.el) return;
+
+        if (this.charts.schedule) {
+            this.charts.schedule.data.labels = data.labels;
+            this.charts.schedule.data.datasets = data.datasets.map(ds => ({
+                label: ds.label,
+                data: ds.data,
+                borderColor: ds.color,
+                backgroundColor: ds.color + '20',
+                tension: 0.4,
+                fill: true
+            }));
+            this.charts.schedule.update();
+        } else {
+            this.charts.schedule = createLineChart(this.scheduleChartRef.el, {
+                labels: data.labels,
+                datasets: data.datasets
             });
         }
+    }
 
-        // Carga Chart (Bar)
-        if (this.chartCargaRef.el) {
-            new window.Chart(this.chartCargaRef.el, {
+    updateResourcesChart(data) {
+        if (!data || !this.resourcesChartRef.el) return;
+
+        if (this.charts.resources) {
+            this.charts.resources.data.labels = data.labels;
+            this.charts.resources.data.datasets[0].data = data.datasets[0].data;
+            this.charts.resources.update();
+        } else {
+            // Bar chart for resource allocation
+            this.charts.resources = new window.Chart(this.resourcesChartRef.el, {
                 type: 'bar',
                 data: {
-                    labels: ['Diseño', 'Corte', 'Impresión', 'Ensamble', 'Empaque'],
+                    labels: data.labels,
                     datasets: [{
-                        label: 'Carga %',
-                        data: [65, 85, 78, 92, 70],
-                        backgroundColor: COLORS.primary,
-                        borderRadius: 4
+                        label: data.datasets[0].label,
+                        data: data.datasets[0].data,
+                        backgroundColor: data.datasets[0].color,
+                        borderColor: data.datasets[0].color,
+                        borderWidth: 1
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
+                    plugins: {
+                        legend: { display: false }
+                    },
                     scales: {
-                        y: { beginAtZero: true, max: 100, grid: { borderDash: [2, 4] } },
-                        x: { grid: { display: false } }
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function (value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
                     }
                 }
             });
         }
-
-        // Capacidad Chart (Gauge-style doughnut)
-        createDoughnutChart(this.chartCapacidadRef, {
-            labels: ['Utilizada', 'Disponible'],
-            data: [76, 24],
-            colors: [COLORS.primary, '#e9ecef']
-        });
-        // Note: createDoughnutChart is generic, for gauge style we might need custom options or just use it as is for now.
-        // Let's stick to the generic one for consistency, or customize if needed. 
-        // The generic one is a full doughnut. If we want gauge, we need custom config.
-        // Re-implementing custom gauge here for better visual match:
-        if (this.chartCapacidadRef.el) {
-            // Destroy if exists (not handled in this simple version but good practice)
-            // Re-drawing using window.Chart directly for custom options
-            const chart = window.Chart.getChart(this.chartCapacidadRef.el);
-            if (chart) chart.destroy();
-
-            new window.Chart(this.chartCapacidadRef.el, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Utilizada', 'Disponible'],
-                    datasets: [{
-                        data: [76, 24],
-                        backgroundColor: [COLORS.primary, '#e9ecef'],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    circumference: 180,
-                    rotation: -90,
-                    plugins: { legend: { position: 'bottom' } },
-                    cutout: '75%'
-                }
-            });
-        }
     }
 
-    onSectionChange(sectionId) {
-        this.state.activeSection = sectionId;
-    }
-
-    async onRefresh() {
-        await this.loadData();
-        await this.renderCharts();
+    onNavigate(view) {
+        console.log("Navigating to:", view);
     }
 }
 
 DashboardPlanning.template = "production_dashboard_module_16.DashboardPlanning";
-DashboardPlanning.components = { DashboardLayout };
-
 registry.category("actions").add("dashboard_planning_action", DashboardPlanning);

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Dashboard Management -->
+    <t t-name="production_dashboard_module_16.DashboardManagement">
+        <div class="o_dashboard_management_root">
+            <h1>Management Dashboard</h1>
+            <p>If you see this, the template binding is working.</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Planning -->
+    <t t-name="production_dashboard_module_16.DashboardPlanning">
+        <div class="o_planning_dashboard">
+            <h2>Planning Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Design -->
+    <t t-name="production_dashboard_module_16.DashboardDesign">
+        <div class="o_design_dashboard">
+            <h2>Design Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Enlistment -->
+    <t t-name="production_dashboard_module_16.DashboardEnlistment">
+        <div class="o_enlistment_dashboard">
+            <h2>Enlistment Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Raw Materials -->
+    <t t-name="production_dashboard_module_16.DashboardRawMaterials">
+        <div class="o_raw_materials_dashboard">
+            <h2>Raw Materials Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Maintenance -->
+    <t t-name="production_dashboard_module_16.DashboardMaintenance">
+        <div class="o_maintenance_dashboard">
+            <h2>Maintenance Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Continuous Improvement -->
+    <t t-name="production_dashboard_module_16.DashboardContinuousImprovement">
+        <div class="o_continuous_improvement_dashboard">
+            <h2>Continuous Improvement Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Product -->
+    <t t-name="production_dashboard_module_16.DashboardProduct">
+        <div class="o_product_dashboard">
+            <h2>Product Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Purchasing -->
+    <t t-name="production_dashboard_module_16.DashboardPurchasing">
+        <div class="o_purchasing_dashboard">
+            <h2>Purchasing Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Engineering -->
+    <t t-name="production_dashboard_module_16.DashboardEngineering">
+        <div class="o_engineering_dashboard">
+            <h2>Engineering Dashboard</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+
+    <!-- Dashboard Layout -->
+    <t t-name="production_dashboard_module_16.DashboardLayout">
+        <div class="o_dashboard_layout">
+            <h2>Dashboard Layout</h2>
+            <p>Template loaded successfully!</p>
+        </div>
+    </t>
+</templates>
+

@@ -1,57 +1,52 @@
-/* SISMODE Production Dashboard Theme */
+/* Font Imports - Removed to prevent bundle issues */
+/* @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'); */
 
-// --- Variables ---
-$sismode-primary: #0d6efd; // Replace with exact Figma hex
-$sismode-secondary: #6c757d;
-$sismode-success: #198754;
-$sismode-warning: #ffc107;
-$sismode-danger: #dc3545;
-$sismode-info: #0dcaf0;
-$sismode-dark: #212529;
-$sismode-light: #f8f9fa;
+/* Variables */
+$dashboard-bg: #f8f9fa;
+$card-bg: #ffffff;
+$primary-color: #0d6efd;
+$text-primary: #212529;
+$text-secondary: #6c757d;
+$border-radius: 0.75rem;
+$shadow-sm: 0 .125rem .25rem rgba(0, 0, 0, .075);
 
-$font-family-base: 'Inter', 'Roboto', sans-serif; // Fallback for Granat
+/* Visily / Continuous Improvement Theme */
+$ci-primary: #a83232;
+/* Burgundy/Red from design */
+$ci-sidebar-bg: #ffffff;
+$ci-text-dark: #333333;
+$ci-text-light: #777777;
 
-// --- Mixins ---
-@mixin dashboard-card {
-    background: white;
-    border-radius: 0.5rem;
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    border: none;
-    transition: transform 0.2s ease-in-out;
-
-    &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-    }
-}
-
-// --- Global Styles ---
 .o_production_dashboard {
-    font-family: $font-family-base;
-    background-color: #f0f2f5;
-    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+    background-color: $dashboard-bg;
 
-    h1, h2, h3, h4, h5, h6 {
-        font-weight: 600;
-        color: $sismode-dark;
+    /* Global Utilities */
+    .bg-100 {
+        background-color: $dashboard-bg !important;
     }
 
-    .text-primary { color: $sismode-primary !important; }
-    .text-success { color: $sismode-success !important; }
-    .text-warning { color: $sismode-warning !important; }
-    .text-danger { color: $sismode-danger !important; }
+    .text-ci-primary {
+        color: $ci-primary !important;
+    }
 
-    // --- Components ---
+    /* Dashboard Cards */
     .dashboard-card {
-        @include dashboard-card;
-        
+        background: $card-bg;
+        border-radius: $border-radius;
+        box-shadow: $shadow-sm;
+        border: none;
+        height: 100%;
+        transition: transform 0.2s;
+
+        &:hover {
+            transform: translateY(-2px);
+        }
+
         .card-header {
             background: transparent;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
             padding: 1rem 1.25rem;
-            
-            h6 { margin-bottom: 0; }
         }
 
         .card-body {
@@ -59,89 +54,237 @@ $font-family-base: 'Inter', 'Roboto', sans-serif; // Fallback for Granat
         }
     }
 
+    /* KPI Cards (Legacy) */
     .kpi-card {
-        @include dashboard-card;
-        padding: 1.25rem;
-        
-        .kpi-value {
-            font-size: 1.75rem;
-            font-weight: 700;
-            line-height: 1.2;
-        }
-
-        .kpi-label {
-            color: $sismode-secondary;
-            font-size: 0.875rem;
-            margin-top: 0.25rem;
-        }
-
-        .kpi-icon {
-            opacity: 0.2;
-            font-size: 2.5rem;
-        }
-    }
-
-    // --- Navigation ---
-    .dashboard-nav-top {
-        background: white;
-        border-bottom: 1px solid #e0e0e0;
-        padding: 0.5rem 1rem;
-        
-        .nav-link {
-            color: $sismode-secondary;
-            font-weight: 500;
-            padding: 0.5rem 1rem;
-            border-radius: 0.25rem;
-            
-            &:hover, &.active {
-                color: $sismode-primary;
-                background-color: rgba($sismode-primary, 0.05);
-            }
-        }
-    }
-
-    .dashboard-sidebar {
-        width: 250px;
-        background: white;
-        border-right: 1px solid #e0e0e0;
-        height: 100%;
-        position: fixed;
-        top: 0; // Adjust based on Odoo header
-        left: 0;
-        padding-top: 1rem;
-        z-index: 100;
-
-        .sidebar-header {
-            padding: 0 1.5rem 1rem;
-            border-bottom: 1px solid #f0f0f0;
-            margin-bottom: 1rem;
-        }
-
-        .nav-item {
-            padding: 0.25rem 1rem;
-            
-            .nav-link {
-                color: $sismode-dark;
-                border-radius: 0.25rem;
-                padding: 0.5rem 1rem;
-                
-                &:hover {
-                    background-color: #f8f9fa;
-                }
-                
-                &.active {
-                    background-color: rgba($sismode-primary, 0.1);
-                    color: $sismode-primary;
-                    font-weight: 600;
-                }
-                
-                i { width: 20px; text-align: center; margin-right: 0.5rem; }
-            }
-        }
-    }
-    
-    .dashboard-content {
-        margin-left: 250px; // Match sidebar width
+        @extend .dashboard-card;
         padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    /* Visily Specific Styles */
+    .visily-sidebar {
+        width: 250px;
+        background: $ci-sidebar-bg;
+        border-right: 1px solid #e0e0e0;
+
+        .nav-link {
+            color: $ci-text-dark;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+
+            i {
+                width: 24px;
+                text-align: center;
+                margin-right: 10px;
+                color: $ci-text-light;
+            }
+
+            &:hover,
+            &.active {
+                background-color: rgba($ci-primary, 0.05);
+                color: $ci-primary;
+
+                i {
+                    color: $ci-primary;
+                }
+
+                border-right: 3px solid $ci-primary;
+            }
+        }
+
+        .sidebar-section-title {
+            padding: 1.5rem 1.5rem 0.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: $ci-text-light;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+    }
+
+    .visily-topbar {
+        background: #fff;
+        border-bottom: 1px solid #e0e0e0;
+        padding: 0.75rem 1.5rem;
+
+        .search-box {
+            background: #f5f5f5;
+            border-radius: 20px;
+            padding: 0.4rem 1rem;
+            border: 1px solid transparent;
+            width: 300px;
+
+            input {
+                border: none;
+                background: transparent;
+                outline: none;
+                width: 100%;
+                font-size: 0.9rem;
+            }
+
+            i {
+                color: #999;
+            }
+        }
+
+        .btn-action {
+            background: $ci-primary;
+            color: white;
+            border-radius: 5px;
+            padding: 0.4rem 1rem;
+            font-size: 0.9rem;
+            border: none;
+
+            &:hover {
+                opacity: 0.9;
+            }
+        }
+    }
+
+    .visily-kpi-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        height: 100%;
+        position: relative;
+
+        .kpi-title {
+            font-size: 0.9rem;
+            color: $ci-text-light;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: $ci-text-dark;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-subtext {
+            font-size: 0.8rem;
+            color: $ci-text-light;
+        }
+
+        .kpi-trend {
+            font-size: 0.8rem;
+            font-weight: 600;
+
+            &.positive {
+                color: #198754;
+            }
+
+            &.negative {
+                color: #dc3545;
+            }
+        }
+
+        .kpi-actions {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        &:hover .kpi-actions {
+            opacity: 1;
+        }
+    }
+
+    .visily-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.5rem;
+
+        th {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: $ci-text-light;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        td {
+            background: #fff;
+            padding: 1rem;
+            font-size: 0.9rem;
+            color: $ci-text-dark;
+            vertical-align: middle;
+
+            &:first-child {
+                border-top-left-radius: 8px;
+                border-bottom-left-radius: 8px;
+            }
+
+            &:last-child {
+                border-top-right-radius: 8px;
+                border-bottom-right-radius: 8px;
+            }
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+
+            &.in-progress {
+                background: #fff3cd;
+                color: #856404;
+                border: 1px solid #ffeeba;
+            }
+
+            &.completed {
+                background: #d1e7dd;
+                color: #0f5132;
+                border: 1px solid #badbcc;
+            }
+
+            &.delayed {
+                background: #f8d7da;
+                color: #842029;
+                border: 1px solid #f5c2c7;
+            }
+
+            &.paused {
+                background: #e2e3e5;
+                color: #41464b;
+                border: 1px solid #d3d6d8;
+            }
+        }
+    }
+
+    .visily-alert {
+        border-radius: 8px;
+        padding: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1rem;
+
+        &.alert-danger {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            color: #c53030;
+        }
+
+        &.alert-info {
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            color: #2b6cb0;
+        }
+
+        i {
+            font-size: 1.2rem;
+            margin-top: 0.2rem;
+        }
     }
 }

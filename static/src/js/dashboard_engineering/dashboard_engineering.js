@@ -617,5 +617,5 @@ export class DashboardEngineering extends Component {
 }
 
 // Registro del componente
-DashboardEngineering.template = "engineering_dashboard_module.DashboardEngineering";
+DashboardEngineering.template = "production_dashboard_module_16.DashboardEngineering";
 registry.category("actions").add("dashboard_engineering_action", DashboardEngineering);

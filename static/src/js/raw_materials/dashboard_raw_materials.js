@@ -2,82 +2,129 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
-import { DashboardLayout } from "../shared/dashboard_layout";
-import { loadChartJs, createLineChart, createDoughnutChart, COLORS } from "../shared/dashboard_utils";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { loadChartJs, createDoughnutChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
 
 export class DashboardRawMaterials extends Component {
     setup() {
-        this.orm = useService("orm");
         this.action = useService("action");
+        this.dashboardData = useService("dashboard_data");
 
         this.state = useState({
-            date_from: new Date().toISOString().split('T')[0],
-            date_to: new Date().toISOString().split('T')[0],
-            activeSection: 'overview',
-
-            // KPIs
-            kpi_inventario_total: 0,
-            kpi_bajo_stock: 0,
-            kpi_consumo_mensual: 0,
-            kpi_pedidos_pendientes: 0,
-
-            // Detailed Data
-            materiales_criticos: [],
+            currentDate: new Date().toLocaleDateString(),
+            kpi_stock_disponible: { value: 0, trend: 'neutral', percentage: 0, unit: 'kg' },
+            kpi_rotacion_inventario: { value: 0, trend: 'neutral', percentage: 0, unit: 'días' },
+            kpi_entregas_tiempo: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
         });
 
-        // Chart refs
-        this.chartInventarioRef = useRef("chartInventarioRef");
-        this.chartConsumoRef = useRef("chartConsumoRef");
+        this.inventoryChartRef = useRef("inventoryChart");
+        this.suppliersChartRef = useRef("suppliersChart");
+        this.charts = {};
 
         onWillStart(async () => {
             await loadChartJs();
-            await this.loadData();
         });
 
-        onMounted(async () => {
-            await this.renderCharts();
-        });
-    }
-
-    async loadData() {
-        // Mock data - replace with actual ORM calls
-        this.state.kpi_inventario_total = 1250;
-        this.state.kpi_bajo_stock = 8;
-        this.state.kpi_consumo_mensual = 450;
-        this.state.kpi_pedidos_pendientes = 3;
-
-        this.state.materiales_criticos = [
-            { material: 'Papel Kraft', stock: 120, minimo: 200, estado: 'Bajo', color: 'danger' },
-            { material: 'Cartón Corrugado', stock: 180, minimo: 150, estado: 'OK', color: 'success' },
-        ];
-    }
-
-    async renderCharts() {
-        createDoughnutChart(this.chartInventarioRef, {
-            labels: ['Papel', 'Cartón', 'Tintas', 'Adhesivos', 'Otros'],
-            data: [35, 28, 15, 12, 10],
-            colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info, COLORS.secondary]
+        onMounted(() => {
+            this.startRealTimeUpdates();
         });
 
-        createLineChart(this.chartConsumoRef, {
-            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-            datasets: [{ label: 'Unidades', data: [420, 450, 480, 440, 460, 450], color: COLORS.primary }],
-            legend: false
+        onWillUnmount(() => {
+            this.dashboardData.stopAllPolling();
         });
     }
 
-    onSectionChange(sectionId) {
-        this.state.activeSection = sectionId;
+    async startRealTimeUpdates() {
+        // Poll KPIs
+        this.dashboardData.startPolling(
+            "/simulation/api/rm/kpis",
+            (data) => {
+                if (data) {
+                    this.state.kpi_stock_disponible = data.kpi_stock_disponible;
+                    this.state.kpi_rotacion_inventario = data.kpi_rotacion_inventario;
+                    this.state.kpi_entregas_tiempo = data.kpi_entregas_tiempo;
+                }
+            },
+            5000
+        );
+
+        // Poll Inventory Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/rm/inventory",
+            (data) => this.updateInventoryChart(data),
+            10000
+        );
+
+        // Poll Suppliers Chart
+        this.dashboardData.startPolling(
+            "/simulation/api/rm/suppliers",
+            (data) => this.updateSuppliersChart(data),
+            10000
+        );
     }
 
-    async onRefresh() {
-        await this.loadData();
-        await this.renderCharts();
+    updateInventoryChart(data) {
+        if (!data || !this.inventoryChartRef.el) return;
+
+        if (this.charts.inventory) {
+            this.charts.inventory.data.labels = data.labels;
+            this.charts.inventory.data.datasets = data.datasets.map(ds => ({
+                label: ds.label,
+                data: ds.data,
+                backgroundColor: ds.color,
+                borderColor: ds.color,
+                borderWidth: 1
+            }));
+            this.charts.inventory.update();
+        } else {
+            // Bar chart for inventory levels
+            this.charts.inventory = new window.Chart(this.inventoryChartRef.el, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: data.datasets.map(ds => ({
+                        label: ds.label,
+                        data: ds.data,
+                        backgroundColor: ds.color,
+                        borderColor: ds.color,
+                        borderWidth: 1
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+    }
+
+    updateSuppliersChart(data) {
+        if (!data || !this.suppliersChartRef.el) return;
+
+        if (this.charts.suppliers) {
+            this.charts.suppliers.data.labels = data.labels;
+            this.charts.suppliers.data.datasets[0].data = data.data;
+            this.charts.suppliers.data.datasets[0].backgroundColor = data.colors;
+            this.charts.suppliers.update();
+        } else {
+            this.charts.suppliers = createDoughnutChart(this.suppliersChartRef.el, {
+                labels: data.labels,
+                data: data.data,
+                colors: data.colors
+            });
+        }
+    }
+
+    onNavigate(view) {
+        console.log("Navigating to:", view);
     }
 }
 
 DashboardRawMaterials.template = "production_dashboard_module_16.DashboardRawMaterials";
-DashboardRawMaterials.components = { DashboardLayout };
-
 registry.category("actions").add("dashboard_raw_materials_action", DashboardRawMaterials);
