@@ -2,110 +2,166 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
-import { loadChartJs, createLineChart, createDoughnutChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
+import { onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { ChartActions } from "../shared/chart_actions";
+import { DashboardBase } from "../shared/dashboard_base";
+import { loadChartJs, createDoughnutChart, createLineChart, COLORS, DETAILED_SIDEBAR_ITEMS } from "../shared/dashboard_utils";
+import { PRODUCT_DEV_FILTERS } from "../shared/dashboard_filter_configs";
+import { DashboardPagination } from "../shared/dashboard_pagination";
+import { ChartConfigModal } from "../shared/modals/chart_config_modal";
+import { ChartInfoModal } from "../shared/modals/chart_info_modal";
+import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { ErrorBoundary } from "../shared/error_boundary";
 
-export class DashboardProduct extends Component {
+export class DashboardProduct extends DashboardBase {
     setup() {
-        this.action = useService("action");
+        super.setup();
+        this.actionService = useService("action");
         this.dashboardData = useService("dashboard_data");
+        this.filterConfig = PRODUCT_DEV_FILTERS;
 
-        this.state = useState({
+        Object.assign(this.state, {
             currentDate: new Date().toLocaleDateString(),
-            kpi_calidad_producto: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
-            kpi_tasa_defectos: { value: 0, trend: 'neutral', percentage: 0, unit: '%' },
-            kpi_produccion_diaria: { value: 0, trend: 'neutral', percentage: 0, unit: 'unidades' },
+            kpi_productos_activos: 0,
+            kpi_lanzamientos: 0,
+            kpi_en_desarrollo: 0,
+            kpi_aprobados: 0,
         });
 
-        this.qualityChartRef = useRef("qualityChart");
-        this.defectsChartRef = useRef("defectsChart");
-        this.charts = {};
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
+
+        // Chart refs
+        this.chartProductosRef = useRef("chartProductosRef");
+        this.chartDesarrolloRef = useRef("chartDesarrolloRef");
 
         onWillStart(async () => {
             await loadChartJs();
         });
 
-        onMounted(() => {
+        onMounted(async () => {
             this.startRealTimeUpdates();
         });
 
         onWillUnmount(() => {
-            this.dashboardData.stopAllPolling();
+            this.stopRealTimeUpdates();
         });
     }
 
-    async startRealTimeUpdates() {
+    async loadData(filters = {}) {
+        this.state.loading = true;
+        this.state.error = null;
+        try {
+            const kpis = await this.dashboardData.fetchData('/simulation/api/iv_pd_kpis');
+            if (kpis) {
+                this.state.kpi_productos_activos = kpis.active_products || 0;
+                this.state.kpi_lanzamientos = kpis.launches || 0;
+                this.state.kpi_en_desarrollo = kpis.in_development || 0;
+                this.state.kpi_aprobados = kpis.approved || 0;
+            }
+
+            const categories = await this.dashboardData.fetchData('/simulation/api/iv_pd_category_dist');
+            if (categories) {
+                this.updateCategoryChart(this.chartProductosRef, categories);
+            }
+
+            const launches = await this.dashboardData.fetchData('/simulation/api/iv_pd_launches_trend');
+            if (launches) {
+                this.updateLaunchesChart(this.chartDesarrolloRef, launches);
+            }
+        } catch (e) {
+            console.error("Error loading product data", e);
+            this.state.error = "Error al cargar datos de producto: " + e.message;
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    startRealTimeUpdates(filters = {}) {
+        this.loadData(filters);
         // Poll KPIs
-        this.dashboardData.startPolling(
-            "/simulation/api/pr/kpis",
-            (data) => {
-                if (data) {
-                    this.state.kpi_calidad_producto = data.kpi_calidad_producto;
-                    this.state.kpi_tasa_defectos = data.kpi_tasa_defectos;
-                    this.state.kpi_produccion_diaria = data.kpi_produccion_diaria;
+        this.dashboardData.startPolling('/simulation/api/iv_pd_kpis', 5000, (data) => {
+            this.state.kpi_productos_activos = data.active_products || 0;
+            this.state.kpi_lanzamientos = data.launches || 0;
+            this.state.kpi_en_desarrollo = data.in_development || 0;
+            this.state.kpi_aprobados = data.approved || 0;
+        }, filters);
+
+        // Poll Charts
+        this.dashboardData.startPolling('/simulation/api/iv_pd_category_dist', 10000, (data) => {
+            this.updateCategoryChart(this.chartProductosRef, data);
+        }, filters);
+
+        this.dashboardData.startPolling('/simulation/api/iv_pd_launches_trend', 5000, (data) => {
+            this.updateLaunchesChart(this.chartDesarrolloRef, data);
+        }, filters);
+    }
+
+    stopRealTimeUpdates() {
+        this.dashboardData.stopAllPolling();
+    }
+
+    updateCategoryChart(chartRef, data) {
+        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(chartRef.el);
+        if (chartInstance) {
+            chartInstance.data.labels = data.labels;
+            chartInstance.data.datasets[0].data = data.values;
+            chartInstance.update();
+        } else {
+            createDoughnutChart(chartRef, {
+                labels: data.labels,
+                data: data.values,
+                colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info]
+            });
+        }
+    }
+
+    updateLaunchesChart(chartRef, data) {
+        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(chartRef.el);
+        if (chartInstance) {
+            chartInstance.data.labels = data.labels;
+            chartInstance.data.datasets[0].data = data.values;
+            chartInstance.update();
+        } else {
+            new window.Chart(chartRef.el, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{ label: 'Productos', data: data.values, backgroundColor: COLORS.primary }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { borderDash: [2, 4] } },
+                        x: { grid: { display: false } }
+                    }
                 }
-            },
-            5000
-        );
-
-        // Poll Quality Chart
-        this.dashboardData.startPolling(
-            "/simulation/api/pr/quality",
-            (data) => this.updateQualityChart(data),
-            10000
-        );
-
-        // Poll Defects Chart
-        this.dashboardData.startPolling(
-            "/simulation/api/pr/defects",
-            (data) => this.updateDefectsChart(data),
-            10000
-        );
-    }
-
-    updateQualityChart(data) {
-        if (!data || !this.qualityChartRef.el) return;
-
-        if (this.charts.quality) {
-            this.charts.quality.data.labels = data.labels;
-            this.charts.quality.data.datasets = data.datasets.map(ds => ({
-                label: ds.label,
-                data: ds.data,
-                borderColor: ds.color,
-                backgroundColor: ds.color + '20',
-                tension: 0.4,
-                fill: true
-            }));
-            this.charts.quality.update();
-        } else {
-            this.charts.quality = createLineChart(this.qualityChartRef.el, {
-                labels: data.labels,
-                datasets: data.datasets
             });
         }
     }
 
-    updateDefectsChart(data) {
-        if (!data || !this.defectsChartRef.el) return;
-
-        if (this.charts.defects) {
-            this.charts.defects.data.labels = data.labels;
-            this.charts.defects.data.datasets[0].data = data.data;
-            this.charts.defects.data.datasets[0].backgroundColor = data.colors;
-            this.charts.defects.update();
-        } else {
-            this.charts.defects = createDoughnutChart(this.defectsChartRef.el, {
-                labels: data.labels,
-                data: data.data,
-                colors: data.colors
-            });
-        }
+    onFilterChange(filter) {
+        console.log("Product Filter Changed:", filter);
+        this.stopRealTimeUpdates();
+        this.startRealTimeUpdates(filter.values);
     }
 
-    onNavigate(view) {
-        console.log("Navigating to:", view);
+    async onRefresh() {
+        await this.loadData();
     }
 }
 
 DashboardProduct.template = "production_dashboard_module_16.DashboardProduct";
+DashboardProduct.components = {
+    DashboardLayout,
+    ChartActions,
+    DashboardPagination,
+    ChartConfigModal,
+    ChartInfoModal,
+    ChartAIModal,
+    ErrorBoundary
+};
 registry.category("actions").add("dashboard_product_action", DashboardProduct);

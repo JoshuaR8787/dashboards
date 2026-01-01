@@ -15,6 +15,19 @@ from ..endpoints.purchasing_simulator import PurchasingSimulator
 
 class SimulationController(http.Controller):
     
+    def _handle_sim_error(self, error, context="General"):
+        """
+        Master Maintenance Protocol: Standardized error handling for simulation.
+        Provides industrial context to the frontend.
+        """
+        print(f"SISMODE-MMQP Error [{context}]: {str(error)}")
+        return {
+            'error': True,
+            'message': f"Error en simulación ({context}): {str(error)}",
+            'industrial_context': "Verifique la conexión con el servidor de datos o el estado del simulador.",
+            'status': 'offline'
+        }
+    
     # --- Management Dashboard ---
     @http.route('/simulation/api/mg/kpis', type='json', auth='user')
     def get_mg_kpis(self):
@@ -165,3 +178,10 @@ class SimulationController(http.Controller):
         if not is_simulation_enabled('iv_ci_oee_daily'):
             return []
         return CISimulator.iv_ci_oee_daily()
+
+    @http.route('/simulation/api/ci/pareto', type='json', auth='user')
+    def get_ci_pareto(self):
+        """Get Pareto Defects Data"""
+        if not is_simulation_enabled('iv_ci_pareto'):
+            return {}
+        return CISimulator.pareto_defects()

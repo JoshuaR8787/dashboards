@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardFooter" owl="1">
+        <footer class="dashboard-footer">
+            <div class="footer-line"></div>
+            <div class="footer-content">
+                <div class="footer-left">
+                    <span class="footer-link">Recursos</span>
+                    <span class="footer-link">Procedimiento</span>
+                    <span class="footer-link">Legal</span>
+                    <span class="footer-link">Contáctanos</span>
+                </div>
+                <div class="footer-center">
+                    <span class="footer-text text-muted">Versión <t t-esc="version"/>
+                    </span>
+                    <span class="footer-text text-muted">Última actualización: <t t-esc="lastUpdate"/>
+                    </span>
+                </div>
+                <div class="footer-right">
+                    <span class="footer-text text-muted">Sincronización iDempiere: Correcta ✅</span>
+                    <div class="footer-social">
+                        <i class="fa fa-facebook-square"></i>
+                        <i class="fa fa-twitter-square"></i>
+                        <i class="fa fa-linkedin-square"></i>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </t>
+</templates>

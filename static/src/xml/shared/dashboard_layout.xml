@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardLayout" owl="1">
+        <div class="o_dashboard_container d-flex">
+            <!-- Advanced Filter Panel (Slide-out) -->
+            <div class="advanced-filter-panel" t-att-class="{'open': state.showAdvancedPanel}">
+                <div class="panel-header">
+                    <h3>Filtros Avanzados</h3>
+                    <button class="close-btn" t-on-click="onToggleAdvancedFilters">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                <div class="panel-body">
+                    <t t-if="props.filterConfig and props.filterConfig.groups">
+                        <t t-foreach="props.filterConfig.groups" t-as="group" t-key="group.title">
+                            <div class="filter-section-title" t-if="group.title">
+                                <span t-esc="group.title"/>
+                            </div>
+                            <t t-foreach="group.fields" t-as="field" t-key="field.name">
+                                <div class="filter-group" t-att-class="field.class">
+                                    <label t-if="field.label" t-esc="field.label"/>
+
+                                    <!-- Date Range Type -->
+                                    <t t-if="field.type === 'date_range'">
+                                        <div class="date-range">
+                                            <input type="date" class="form-control" t-model="state.filters[field.name + '_from']"/>
+                                            <span class="mx-2">a</span>
+                                            <input type="date" class="form-control" t-model="state.filters[field.name + '_to']"/>
+                                        </div>
+                                    </t>
+
+                                    <!-- Select Type -->
+                                    <t t-if="field.type === 'select'">
+                                        <select class="form-select" t-model="state.filters[field.name]">
+                                            <t t-foreach="field.options" t-as="option" t-key="option.value">
+                                                <option t-att-value="option.value" t-esc="option.label"/>
+                                            </t>
+                                        </select>
+                                    </t>
+
+                                    <!-- Checkbox Type -->
+                                    <t t-if="field.type === 'checkbox'">
+                                        <div class="form-check">
+                                            <input type="checkbox" class="form-check-input" t-att-id="field.name" t-model="state.filters[field.name]"/>
+                                            <label class="form-check-label" t-att-for="field.name" t-esc="field.label"/>
+                                        </div>
+                                    </t>
+
+                                    <!-- Switch Type -->
+                                    <t t-if="field.type === 'switch'">
+                                        <div class="form-check form-switch">
+                                            <input type="checkbox" class="form-check-input" t-att-id="field.name" t-model="state.filters[field.name]"/>
+                                            <label class="form-check-label" t-att-for="field.name" t-esc="field.label"/>
+                                        </div>
+                                    </t>
+
+                                    <!-- Text Type -->
+                                    <t t-if="field.type === 'text'">
+                                        <input type="text" class="form-control" t-att-placeholder="field.placeholder" t-model="state.filters[field.name]"/>
+                                    </t>
+
+                                    <!-- Number Type -->
+                                    <t t-if="field.type === 'number'">
+                                        <input type="number" class="form-control" t-att-placeholder="field.placeholder" t-model="state.filters[field.name]"/>
+                                    </t>
+
+                                    <!-- Slider Type -->
+                                    <t t-if="field.type === 'slider'">
+                                        <div class="slider-container">
+                                            <input type="range" class="form-range" t-att-min="field.min || 0" t-att-max="field.max || 100" t-model="state.filters[field.name]"/>
+                                            <div class="slider-value">
+                                                <span t-esc="state.filters[field.name]"/>
+                                                <t t-if="field.unit" t-esc="field.unit"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </t>
+                    </t>
+                </div>
+                <div class="panel-footer">
+                    <button class="btn btn-secondary" t-on-click="onResetFilters">Reiniciar</button>
+                    <button class="btn btn-primary" t-on-click="onApplyFilters">Aplicar Filtros</button>
+                </div>
+            </div>
+            <!-- Overlay -->
+            <div class="panel-overlay" t-if="state.showAdvancedPanel" t-on-click="onToggleAdvancedFilters"></div>
+
+            <!-- Sidebar -->
+            <div class="dashboard-sidebar">
+                <div class="sidebar-header">
+                    <img src="/production_dashboard_module_16/static/src/img/sismode_logo.png" alt="SISMODE Logo"/>
+                </div>
+                <div class="sidebar-menu">
+                    <t t-foreach="props.sidebarItems || []" t-as="item" t-key="item.id">
+                        <div class="menu-item" t-att-class="{'active': props.activeSection === item.id}" t-on-click="() => props.onSectionChange(item.id)">
+                            <div class="icon">
+                                <i t-att-class="item.icon"></i>
+                            </div>
+                            <span t-esc="item.label"/>
+                        </div>
+                    </t>
+                </div>
+                <div class="sidebar-footer">
+                    <UserBadge/>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="dashboard-main">
+                <!-- Topbar -->
+                <div class="dashboard-topbar">
+                    <div class="header-left">
+                        <t t-if="props.showBackButton">
+                            <button class="back-button" t-on-click="props.onReturnToMain">
+                                <i class="fa fa-chevron-left"></i>
+                            </button>
+                        </t>
+                        <h1 class="page-title" t-esc="props.activeArea"/>
+                    </div>
+                    <div class="header-right">
+                        <!-- Import/Export Buttons -->
+                        <div class="header-actions">
+                            <button class="btn btn-import" t-on-click="onImport">
+                                <i class="fa fa-upload"></i> IMPORTAR DATOS
+                            </button>
+                            <button class="btn btn-export" t-on-click="onExport">
+                                <i class="fa fa-download"></i> EXPORTAR DATOS
+                            </button>
+                        </div>
+                        <!-- Advanced Filters -->
+                        <div class="advanced-filters">
+                            <button class="btn" t-on-click="onToggleAdvancedFilters">
+                                <i class="fa fa-filter"></i> Filtros Avanzados
+                            </button>
+                        </div>
+                        <div class="search-container">
+                            <i class="fa fa-search search-icon"></i>
+                            <input type="text" placeholder="Buscar..."/>
+                        </div>
+                        <div class="header-actions">
+                            <button class="action-btn">
+                                <i class="fa fa-bell-o"></i>
+                                <span class="badge">3</span>
+                            </button>
+                            <button class="action-btn" t-on-click="openConfig">
+                                <i class="fa fa-cog"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div class="dashboard-content-wrapper p-0">
+                    <!-- Quick Filters Bar -->
+                    <div class="dashboard-quick-filters" t-if="props.filterConfig and props.filterConfig.quickFilters">
+                        <div class="quick-filters-left">
+                            <t t-foreach="props.filterConfig.quickFilters" t-as="fieldName" t-key="fieldName">
+                                <t t-set="field" t-value="getFieldDef(fieldName)"/>
+                                <t t-if="field">
+                                    <div class="quick-filter-item">
+                                        <label t-if="field.label" t-esc="field.label"/>
+
+                                        <!-- Date Range -->
+                                        <t t-if="field.type === 'date_range'">
+                                            <div class="quick-date-input">
+                                                <input type="date" t-att-name="field.name + '_from'" t-model="state.filters[field.name + '_from']" t-on-change="onBasicFilterChange"/>
+                                                <span>-</span>
+                                                <input type="date" t-att-name="field.name + '_to'" t-model="state.filters[field.name + '_to']" t-on-change="onBasicFilterChange"/>
+                                            </div>
+                                        </t>
+
+                                        <!-- Select -->
+                                        <t t-if="field.type === 'select'">
+                                            <select class="form-select-sm" t-att-name="field.name" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange">
+                                                <t t-foreach="field.options" t-as="option" t-key="option.value">
+                                                    <option t-att-value="option.value" t-esc="option.label"/>
+                                                </t>
+                                            </select>
+                                        </t>
+
+                                        <!-- Checkbox / Switch -->
+                                        <t t-if="field.type === 'checkbox' || field.type === 'switch'">
+                                            <div class="form-check form-switch-sm">
+                                                <input type="checkbox" class="form-check-input" t-att-name="field.name" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange"/>
+                                            </div>
+                                        </t>
+
+                                        <!-- Text -->
+                                        <t t-if="field.type === 'text'">
+                                            <input type="text" class="form-control-sm" t-att-name="field.name" t-att-placeholder="field.placeholder" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange"/>
+                                        </t>
+                                    </div>
+                                </t>
+                            </t>
+                        </div>
+                        <div class="quick-filters-right">
+                            <button class="btn btn-sm btn-acciones" t-on-click="onImport">Acciones</button>
+                            <button class="btn btn-sm btn-primary" t-on-click="onApplyFilters">Aplicar Filtros</button>
+                            <button class="btn btn-sm btn-outline-danger" t-on-click="onApplyFilters">Guardar Vista</button>
+                            <button class="btn btn-sm btn-secondary" t-on-click="onResetFilters">Restablecer</button>
+                        </div>
+                    </div>
+                    <t t-slot="content"/>
+
+                </div>
+
+                <!-- Footer -->
+                <DashboardFooter/>
+            </div>
+            <t t-slot="modals"/>
+        </div>
+    </t>
+</templates>

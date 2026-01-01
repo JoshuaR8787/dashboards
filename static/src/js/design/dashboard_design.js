@@ -2,122 +2,156 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
-import { loadChartJs, createDoughnutChart, createLineChart } from "@production_dashboard_module_16/js/shared/dashboard_utils";
+import { onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { ChartActions } from "../shared/chart_actions";
+import { DashboardBase } from "../shared/dashboard_base";
+import { loadChartJs, createLineChart, createDoughnutChart, COLORS, DETAILED_SIDEBAR_ITEMS } from "../shared/dashboard_utils";
+import { DESIGN_FILTERS } from "../shared/dashboard_filter_configs";
+import { DashboardPagination } from "../shared/dashboard_pagination";
+import { ChartConfigModal } from "../shared/modals/chart_config_modal";
+import { ChartInfoModal } from "../shared/modals/chart_info_modal";
+import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { ErrorBoundary } from "../shared/error_boundary";
 
-export class DashboardDesign extends Component {
+export class DashboardDesign extends DashboardBase {
     setup() {
-        this.action = useService("action");
+        super.setup();
+        this.actionService = useService("action");
         this.dashboardData = useService("dashboard_data");
+        this.filterConfig = DESIGN_FILTERS;
 
-        this.state = useState({
+        Object.assign(this.state, {
             currentDate: new Date().toLocaleDateString(),
-            kpi_proyectos_activos: { value: 0, trend: 'neutral', percentage: 0 },
-            kpi_diseños_completados: { value: 0, trend: 'neutral', percentage: 0 },
-            kpi_tiempo_promedio: { value: '0 días', trend: 'neutral', percentage: 0 },
+            kpi_disenos_nuevos: 0,
+            kpi_aprobaciones_pendientes: 0,
+            kpi_muestras_activas: 0,
+            kpi_revisiones_calidad: 0,
         });
 
-        this.projectStatusChartRef = useRef("projectStatusChart");
-        this.workloadChartRef = useRef("workloadChart");
-        this.charts = {};
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
+
+        // Chart refs
+        this.chartTendenciaRef = useRef("chartTendenciaRef");
+        this.chartCategoriaRef = useRef("chartCategoriaRef");
 
         onWillStart(async () => {
             await loadChartJs();
         });
 
-        onMounted(() => {
+        onMounted(async () => {
             this.startRealTimeUpdates();
         });
 
         onWillUnmount(() => {
-            this.dashboardData.stopAllPolling();
+            this.stopRealTimeUpdates();
         });
     }
 
-    async startRealTimeUpdates() {
+    async loadData(filters = {}) {
+        this.state.loading = true;
+        this.state.error = null;
+        try {
+            const kpis = await this.dashboardData.fetchData('/simulation/api/iv_design_kpis');
+            if (kpis) {
+                this.state.kpi_disenos_nuevos = kpis.new_designs || 0;
+                this.state.kpi_aprobaciones_pendientes = kpis.pending_approvals || 0;
+                this.state.kpi_muestras_activas = kpis.active_samples || 0;
+                this.state.kpi_revisiones_calidad = kpis.quality_reviews || 0;
+            }
+
+            const trend = await this.dashboardData.fetchData('/simulation/api/iv_design_trend');
+            if (trend) {
+                this.updateTrendChart(this.chartTendenciaRef, trend);
+            }
+
+            const categories = await this.dashboardData.fetchData('/simulation/api/iv_design_categories');
+            if (categories) {
+                this.updateCategoryChart(this.chartCategoriaRef, categories);
+            }
+        } catch (e) {
+            console.error("Error loading design data", e);
+            this.state.error = "Error al cargar datos de diseño: " + e.message;
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    startRealTimeUpdates(filters = {}) {
+        this.loadData(filters);
         // Poll KPIs
-        this.dashboardData.startPolling(
-            "/simulation/api/ds/kpis",
-            (data) => {
-                if (data) {
-                    this.state.kpi_proyectos_activos = data.kpi_proyectos_activos;
-                    this.state.kpi_diseños_completados = data.kpi_diseños_completados;
-                    this.state.kpi_tiempo_promedio = data.kpi_tiempo_promedio;
-                }
-            },
-            5000
-        );
+        this.dashboardData.startPolling('/simulation/api/iv_design_kpis', 5000, (data) => {
+            this.state.kpi_disenos_nuevos = data.new_designs || 0;
+            this.state.kpi_aprobaciones_pendientes = data.pending_approvals || 0;
+            this.state.kpi_muestras_activas = data.active_samples || 0;
+            this.state.kpi_revisiones_calidad = data.quality_reviews || 0;
+        }, filters);
 
-        // Poll Project Status Chart
-        this.dashboardData.startPolling(
-            "/simulation/api/ds/status",
-            (data) => this.updateProjectStatusChart(data),
-            10000
-        );
+        // Poll Charts
+        this.dashboardData.startPolling('/simulation/api/iv_design_trend', 5000, (data) => {
+            this.updateTrendChart(this.chartTendenciaRef, data);
+        }, filters);
 
-        // Poll Workload Chart
-        this.dashboardData.startPolling(
-            "/simulation/api/ds/workload",
-            (data) => this.updateWorkloadChart(data),
-            10000
-        );
+        this.dashboardData.startPolling('/simulation/api/iv_design_categories', 10000, (data) => {
+            this.updateCategoryChart(this.chartCategoriaRef, data);
+        }, filters);
     }
 
-    updateProjectStatusChart(data) {
-        if (!data || !this.projectStatusChartRef.el) return;
+    stopRealTimeUpdates() {
+        this.dashboardData.stopAllPolling();
+    }
 
-        if (this.charts.projectStatus) {
-            this.charts.projectStatus.data.labels = data.labels;
-            this.charts.projectStatus.data.datasets[0].data = data.data;
-            this.charts.projectStatus.data.datasets[0].backgroundColor = data.colors;
-            this.charts.projectStatus.update();
+    updateTrendChart(chartRef, data) {
+        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(chartRef.el);
+        if (chartInstance) {
+            chartInstance.data.labels = data.labels;
+            chartInstance.data.datasets[0].data = data.values;
+            chartInstance.update();
         } else {
-            this.charts.projectStatus = createDoughnutChart(this.projectStatusChartRef.el, {
+            createLineChart(chartRef, {
                 labels: data.labels,
-                data: data.data,
-                colors: data.colors
+                datasets: [{ label: 'Diseños', data: data.values, color: COLORS.primary }],
+                legend: false
             });
         }
     }
 
-    updateWorkloadChart(data) {
-        if (!data || !this.workloadChartRef.el) return;
-
-        // For bar chart, we might need a specific utility or reuse line chart with type 'bar'
-        // Since createLineChart is specific, let's use window.Chart directly for Bar if needed, 
-        // or adapt createLineChart. For now, I'll assume a Bar chart is desired for workload.
-
-        if (this.charts.workload) {
-            this.charts.workload.data.labels = data.labels;
-            this.charts.workload.data.datasets = data.datasets;
-            this.charts.workload.update();
+    updateCategoryChart(chartRef, data) {
+        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(chartRef.el);
+        if (chartInstance) {
+            chartInstance.data.labels = data.labels;
+            chartInstance.data.datasets[0].data = data.values;
+            chartInstance.update();
         } else {
-            // Using window.Chart directly for Bar chart as createLineChart is hardcoded to 'line'
-            this.charts.workload = new window.Chart(this.workloadChartRef.el, {
-                type: 'bar',
-                data: {
-                    labels: data.labels,
-                    datasets: data.datasets
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    },
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
-                }
+            createDoughnutChart(chartRef, {
+                labels: data.labels,
+                data: data.values,
+                colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info]
             });
         }
     }
 
-    onNavigate(view) {
-        console.log("Navigating to:", view);
-        // Implement navigation logic if needed
+    onFilterChange(filter) {
+        console.log("Design Filter Changed:", filter);
+        this.stopRealTimeUpdates();
+        this.startRealTimeUpdates(filter.values);
+    }
+
+    async onRefresh() {
+        await this.loadData();
     }
 }
 
 DashboardDesign.template = "production_dashboard_module_16.DashboardDesign";
+DashboardDesign.components = {
+    DashboardLayout,
+    ChartActions,
+    DashboardPagination,
+    ChartConfigModal,
+    ChartInfoModal,
+    ChartAIModal,
+    ErrorBoundary
+};
 registry.category("actions").add("dashboard_design_action", DashboardDesign);

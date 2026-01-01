@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.ChartInfoModal" owl="1">
+        <div class="dashboard-modal-overlay" t-on-click="props.onClose">
+            <div class="dashboard-modal info-modal" t-on-click.stop="">
+                <div class="modal-header">
+                    <h3>
+                        <i class="fa fa-info-circle"/>
+ Información del Gráfico</h3>
+                    <button class="btn-close" t-on-click="props.onClose">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="info-section">
+                        <h4>1) Información general</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Nombre del KPI</label>
+                                <span>
+                                    <t t-esc="props.info?.name || 'No disponible'"/>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <label>Código de KPI</label>
+                                <span>
+                                    <t t-esc="props.info?.code || 'No disponible'"/>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <label>Área / Subproceso</label>
+                                <span>
+                                    <t t-esc="props.info?.area || 'No disponible'"/>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <label>Descripción breve</label>
+                                <span>
+                                    <t t-esc="props.info?.description || 'No disponible'"/>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <h4>2) Definición y fórmula</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Definición formal</label>
+                                <span>
+                                    <t t-esc="props.info?.definition || 'No disponible'"/>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <label>Fórmula</label>
+                                <code class="formula-box">
+                                    <t t-esc="props.info?.formula || 'No disponible'"/>
+                                </code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <h4>3) Calidad y procedencia</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Fuente de datos</label>
+                                <span>
+                                    <t t-esc="props.info?.source || 'No disponible'"/>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <label>Frecuencia</label>
+                                <span>
+                                    <t t-esc="props.info?.frequency || 'No disponible'"/>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" t-on-click="props.onClose">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

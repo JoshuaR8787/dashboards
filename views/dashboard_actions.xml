@@ -51,7 +51,8 @@
         </record>
 
         <!-- Continuous Improvement Dashboard Action -->
-        <record id="dashboard_continuous_improvement_action" model="ir.actions.client">
+        <!-- Continuous Improvement Dashboard Action -->
+        <record id="action_dashboard_ci_v2" model="ir.actions.client">
             <field name="name">Tablero Mejora Continua</field>
             <field name="tag">dashboard_continuous_improvement_action</field>
             <field name="target">main</field>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.ChartContainer" owl="1">
+        <div class="chart-container">
+            <div class="chart-title">Placeholder Chart</div>
+            <div class="chart-content">Chart Area</div>
+        </div>
+    </t>
+</templates>

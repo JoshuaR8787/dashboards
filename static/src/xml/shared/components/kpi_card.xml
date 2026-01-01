@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.KpiCard" owl="1">
+        <div class="kpi-card">
+            <div class="kpi-title">Placeholder KPI</div>
+            <div class="kpi-value">0</div>
+        </div>
+    </t>
+</templates>

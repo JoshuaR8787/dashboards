@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.UserBadge" owl="1">
+        <div class="user-badge-container">
+            <div class="user-info">
+                <div class="user-name" t-esc="state.name"/>
+                <div class="user-role" t-esc="state.role"/>
+            </div>
+            <div class="user-avatar">
+                <img t-att-src="state.avatarUrl" alt="User Avatar"/>
+            </div>
+        </div>
+    </t>
+</templates>

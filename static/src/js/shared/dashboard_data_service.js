@@ -9,6 +9,16 @@ export const dashboardDataService = {
 
         async function fetchData(endpoint) {
             try {
+                // Try to fetch from local simulation server first
+                if (endpoint.startsWith('/simulation/api')) {
+                    const simEndpoint = endpoint.replace('/simulation/api', '/api');
+                    const response = await fetch(`http://localhost:3000${simEndpoint}`);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                }
+
+                // Fallback to Odoo RPC if not a simulation endpoint or if fetch fails
                 const result = await rpc(endpoint);
                 return result;
             } catch (error) {
@@ -23,6 +33,10 @@ export const dashboardDataService = {
                 if (data) callback(data);
             });
 
+            // Clear existing timer if any
+            if (timers[endpoint]) {
+                clearInterval(timers[endpoint]);
+            }
             const timerId = setInterval(async () => {
                 const data = await fetchData(endpoint);
                 if (data) callback(data);
@@ -32,10 +46,10 @@ export const dashboardDataService = {
             return endpoint;
         }
 
-        function stopPolling(timerId) {
-            if (timers[timerId]) {
-                clearInterval(timers[timerId]);
-                delete timers[timerId];
+        function stopPolling(endpoint) {
+            if (timers[endpoint]) {
+                clearInterval(timers[endpoint]);
+                delete timers[endpoint];
             }
         }
 

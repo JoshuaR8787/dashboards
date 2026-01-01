@@ -2,127 +2,189 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
-import { loadChartJs } from "@production_dashboard_module_16/js/shared/dashboard_utils";
+import { onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { ChartActions } from "../shared/chart_actions";
+import { DashboardBase } from "../shared/dashboard_base";
+import { loadChartJs, createLineChart, createDoughnutChart, COLORS, DETAILED_SIDEBAR_ITEMS } from "../shared/dashboard_utils";
+import { MANAGEMENT_FILTERS } from "../shared/dashboard_filter_configs";
+import { DashboardPagination } from "../shared/dashboard_pagination";
+import { ChartConfigModal } from "../shared/modals/chart_config_modal";
+import { ChartInfoModal } from "../shared/modals/chart_info_modal";
+import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { KPIHistoryModal } from "../shared/modals/kpi_history_modal";
+import { ErrorBoundary } from "../shared/error_boundary";
 
-export class DashboardManagement extends Component {
-    static template = "production_dashboard_module_16.DashboardManagement";
-
+export class DashboardManagement extends DashboardBase {
     setup() {
-        this.orm = useService("orm");
-        this.action = useService("action");
+        super.setup();
+        this.actionService = useService("action");
         this.dashboardData = useService("dashboard_data");
+        this.filterConfig = MANAGEMENT_FILTERS;
 
-        this.state = useState({
-            // KPIs
-            kpi_orders_approved: 0,
-            kpi_new_designs: 0,
-            kpi_replenishment: 0,
-            kpi_orders_to_release: 0,
-            kpi_violations: 0,
-            kpi_orders_to_expedite: 0,
-            kpi_active_projects: 0,
-            kpi_late_orders: 0,
-
-            // Financial Impact
-            fi_release_delay_cost: "$0.00",
-            fi_release_delay_days: "0 días",
-            fi_rope_violation_cost: "$0.00",
-            fi_rope_violation_days: "0 días",
+        Object.assign(this.state, {
+            currentDate: new Date().toLocaleDateString(),
+            ordersApproved: 0,
+            newDesigns: 0,
+            ropeViolations: 0,
+            activeProjects: 0,
+            deliveryOnTimePct: 0,
+            deliveryEfficiencyPct: 0,
+            productionValueDay: 0,
+            showKPIModal: false,
+            kpiModalTitle: '',
+            kpiModalData: [],
+            kpiModalLabels: []
         });
 
-        this.chartDeliveryRef = useRef("chartDeliveryRef");
-        this.charts = {};
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
+
+        // Chart refs
+        this.chartProduccionRef = useRef("chartProduccionRef");
+        this.chartOEERef = useRef("chartOEERef");
 
         onWillStart(async () => {
             await loadChartJs();
         });
 
         onMounted(async () => {
-            await this.initCharts();
             this.startRealTimeUpdates();
         });
 
         onWillUnmount(() => {
-            this.dashboardData.stopAllPolling();
+            this.stopRealTimeUpdates();
         });
     }
 
-    startRealTimeUpdates() {
+    async loadData(filters = {}) {
+        this.state.loading = true;
+        this.state.error = null;
+        try {
+            const kpiData = await this.dashboardData.fetchData('/simulation/api/iv_mg_kpis');
+            if (kpiData) {
+                this.state.ordersApproved = kpiData.ordersApproved || 0;
+                this.state.newDesigns = kpiData.newDesigns || 0;
+                this.state.ropeViolations = kpiData.ropeViolations || 0;
+                this.state.activeProjects = kpiData.activeProjects || 0;
+            }
+
+            const perfData = await this.dashboardData.fetchData('/simulation/api/iv_mg_delivery_performance');
+            if (perfData) {
+                this.state.deliveryOnTimePct = perfData.on_time_pct || 0;
+                this.state.deliveryEfficiencyPct = perfData.efficiency_pct || 0;
+            }
+
+            const prodValue = await this.dashboardData.fetchData('/simulation/api/iv_mg_production_value');
+            if (prodValue) {
+                this.state.productionValueDay = prodValue.value || 0;
+            }
+
+            this.renderProductionTrendChart();
+        } catch (e) {
+            console.error("Error refreshing management data", e);
+            this.state.error = "Error al cargar datos de gestión: " + e.message;
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    startRealTimeUpdates(filters = {}) {
+        this.loadData(filters);
         // Poll KPIs
-        this.dashboardData.startPolling('/simulation/api/mg/kpis', 5000, (data) => {
-            this.state.kpi_orders_approved = data.orders_approved.value;
-            this.state.kpi_new_designs = data.new_designs.value;
-            this.state.kpi_replenishment = data.replenishment.value;
-            this.state.kpi_orders_to_release = data.orders_to_release.value;
-            this.state.kpi_violations = data.violations.value;
-            this.state.kpi_orders_to_expedite = data.orders_to_expedite.value;
-            this.state.kpi_active_projects = data.active_projects.value;
-            this.state.kpi_late_orders = data.late_orders.value;
-        });
+        this.dashboardData.startPolling('/simulation/api/iv_mg_kpis', 5000, (data) => {
+            this.state.ordersApproved = data.ordersApproved || 0;
+            this.state.newDesigns = data.newDesigns || 0;
+            this.state.ropeViolations = data.ropeViolations || 0;
+            this.state.activeProjects = data.activeProjects || 0;
+        }, filters);
 
-        // Poll Financial Impact
-        this.dashboardData.startPolling('/simulation/api/mg/financial', 10000, (data) => {
-            this.state.fi_release_delay_cost = data.release_delay_cost;
-            this.state.fi_release_delay_days = data.release_delay_days;
-            this.state.fi_rope_violation_cost = data.rope_violation_cost;
-            this.state.fi_rope_violation_days = data.rope_violation_days;
-        });
+        // Poll Performance
+        this.dashboardData.startPolling('/simulation/api/iv_mg_delivery_performance', 5000, (data) => {
+            this.state.deliveryOnTimePct = data.on_time_pct || 0;
+            this.state.deliveryEfficiencyPct = data.efficiency_pct || 0;
+        }, filters);
 
-        // Poll Chart Data
-        this.dashboardData.startPolling('/simulation/api/mg/performance', 5000, (data) => {
-            this.updateDeliveryChart(data);
-        });
+        // Poll Production Value
+        this.dashboardData.startPolling('/simulation/api/iv_mg_production_value', 5000, (data) => {
+            this.state.productionValueDay = data.value || 0;
+        }, filters);
     }
 
-    async initCharts() {
-        if (typeof window.Chart === 'undefined') return;
+    stopRealTimeUpdates() {
+        this.dashboardData.stopAllPolling();
+    }
 
-        if (this.chartDeliveryRef.el) {
-            this.charts.delivery = new window.Chart(this.chartDeliveryRef.el, {
-                type: 'line',
-                data: {
-                    labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'],
-                    datasets: [
-                        {
-                            label: 'A Tiempo',
-                            data: [85, 88, 87, 89, 90, 92, 91],
-                            borderColor: '#198754',
-                            tension: 0.4
-                        },
-                        {
-                            label: 'Cumplimiento',
-                            data: [80, 82, 81, 85, 86, 88, 87],
-                            borderColor: '#0d6efd',
-                            tension: 0.4
-                        }
-                    ]
+    onKPIClick(kpiName, title) {
+        // Simulated historical data for drill-down
+        const labels = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'];
+        const data = Array.from({ length: 6 }, () => Math.floor(Math.random() * 100));
+
+        this.state.kpiModalTitle = `Histórico: ${title}`;
+        this.state.kpiModalData = data;
+        this.state.kpiModalLabels = labels;
+        this.state.showKPIModal = true;
+    }
+
+    closeKPIModal() {
+        this.state.showKPIModal = false;
+    }
+
+    renderProductionTrendChart() {
+        const ctx = document.getElementById('productionTrendChart');
+        if (!ctx) return;
+
+        const existingChart = window.Chart.getChart(ctx);
+        if (existingChart) existingChart.destroy();
+
+        new window.Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'],
+                datasets: [{
+                    label: 'Real',
+                    data: [65, 59, 80, 81, 56, 55, 40],
+                    borderColor: '#3b82f6',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)'
+                }, {
+                    label: 'Meta',
+                    data: [70, 70, 70, 70, 70, 70, 70],
+                    borderColor: '#94a3b8',
+                    borderDash: [5, 5],
+                    tension: 0,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } },
-                    scales: {
-                        y: { beginAtZero: true, min: 60 }
-                    }
+                scales: {
+                    y: { beginAtZero: true, grid: { borderDash: [2, 4] } },
+                    x: { grid: { display: false } }
                 }
-            });
-        }
+            }
+        });
     }
 
-    updateDeliveryChart(data) {
-        if (this.charts.delivery) {
-            // Simulate shifting data for effect
-            const ds1 = this.charts.delivery.data.datasets[0].data;
-            const ds2 = this.charts.delivery.data.datasets[1].data;
-
-            ds1.shift(); ds1.push(data.on_time);
-            ds2.shift(); ds2.push(data.fulfillment);
-
-            this.charts.delivery.update();
-        }
+    async onRefresh() {
+        await this.loadData();
     }
 }
 
+DashboardManagement.template = "production_dashboard_module_16.DashboardManagement";
+DashboardManagement.components = {
+    DashboardLayout,
+    ChartActions,
+    DashboardPagination,
+    ChartConfigModal,
+    ChartInfoModal,
+    ChartAIModal,
+    KPIHistoryModal,
+    ErrorBoundary
+};
 
 registry.category("actions").add("dashboard_management_action", DashboardManagement);

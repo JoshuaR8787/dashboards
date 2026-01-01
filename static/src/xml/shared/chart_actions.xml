@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.ChartActions" owl="1">
+    <div class="chart-actions">
+        <div class="chart-actions-group">
+            <button class="btn-chart-action" t-on-click="toggleMenu" title="Exportar">
+                <i class="fa fa-download"/>
+            </button>
+            <div t-if="state.showMenu" class="chart-export-menu" t-on-click.stop="() => {}">
+                <div class="menu-item" t-on-click="onExportCSV">
+                    <i class="fa fa-file-excel-o"/> Exportar CSV
+                </div>
+                <div class="menu-item" t-on-click="onExportImage">
+                    <i class="fa fa-file-image-o"/> Exportar Imagen
+                </div>
+            </div>
+        </div>
+        <button class="btn-chart-action" t-on-click="props.onConfig" title="Configuración">
+            <i class="fa fa-cog"/>
+        </button>
+        <button class="btn-chart-action" t-on-click="props.onInfo" title="Información">
+            <i class="fa fa-info-circle"/>
+        </button>
+        <button class="btn-chart-action btn-ai" t-on-click="props.onAI" title="Análisis IA">
+            <i class="fa fa-magic"/>
+        </button>
+    </div>
+</t>
+</templates>

@@ -85,3 +85,32 @@ class CISimulator:
                 'trend': SimulationCore.get_random_float(-1, 4, 1)
             }
         }
+
+    @staticmethod
+    def pareto_defects():
+        """
+        Simulate Pareto Defects Data.
+        Returns: {labels, data, lineData}
+        """
+        defects = [
+            {'label': 'Dimensión Incorrecta', 'value': SimulationCore.get_random_int(120, 150)},
+            {'label': 'Defecto Superficial', 'value': SimulationCore.get_random_int(80, 100)},
+            {'label': 'Material Dañado', 'value': SimulationCore.get_random_int(40, 60)},
+            {'label': 'Color Incorrecto', 'value': SimulationCore.get_random_int(20, 30)},
+            {'label': 'Etiquetado Erróneo', 'value': SimulationCore.get_random_int(10, 15)},
+            {'label': 'Otros', 'value': SimulationCore.get_random_int(5, 10)}
+        ]
+
+        # Calculate cumulative percentage
+        total = sum(d['value'] for d in defects)
+        cumulative = 0
+        line_data = []
+        for d in defects:
+            cumulative += d['value']
+            line_data.append(round((cumulative / total) * 100))
+
+        return {
+            'labels': [d['label'] for d in defects],
+            'data': [d['value'] for d in defects],
+            'lineData': line_data
+        }

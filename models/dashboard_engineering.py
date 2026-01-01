@@ -35,8 +35,8 @@ class DashboardEngineering(models.AbstractModel):
         # Filtro de Producto
         producto = kwargs.get('producto')
         if producto:
-            domain.append('|', ('product_code', 'ilike', producto),
-                               ('product_name', 'ilike', producto))
+            domain.extend(['|', ('product_code', 'ilike', producto),
+                               ('product_name', 'ilike', producto)])
             
         return domain
 

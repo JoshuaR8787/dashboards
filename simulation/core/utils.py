@@ -82,3 +82,24 @@ class SimulationCore:
             else:
                 return value / magnitude # Drop
         return value
+
+    @staticmethod
+    def apply_random_walk(current_value, volatility=0.05, min_val=None, max_val=None, precision=2):
+        """
+        Generate next value based on current value (Random Walk).
+        :param current_value: current value
+        :param volatility: max percentage change (0.05 = 5%)
+        :param min_val: minimum allowed value
+        :param max_val: maximum allowed value
+        :param precision: decimal precision
+        :return: next value
+        """
+        change_pct = random.uniform(-volatility, volatility)
+        next_val = current_value * (1 + change_pct)
+        
+        if min_val is not None:
+            next_val = max(min_val, next_val)
+        if max_val is not None:
+            next_val = min(max_val, next_val)
+            
+        return round(next_val, precision)

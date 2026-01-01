@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.DashboardPagination" owl="1">
+        <div class="dashboard-pagination">
+            <button class="pagination-btn" t-att-disabled="props.currentPage === 1" t-on-click="() => props.onPageChange(props.currentPage - 1)">
+                <i class="fa fa-chevron-left"/>
+            </button>
+
+            <t t-foreach="pages" t-as="page" t-key="page">
+                <button class="pagination-btn" t-att-class="{'active': props.currentPage === page}" t-on-click="() => props.onPageChange(page)">
+                    <t t-esc="page"/>
+                </button>
+            </t>
+
+            <button class="pagination-btn" t-att-disabled="props.currentPage === props.totalPages" t-on-click="() => props.onPageChange(props.currentPage + 1)">
+                <i class="fa fa-chevron-right"/>
+            </button>
+
+            <span class="pagination-info">
+                Página <t t-esc="props.currentPage"/>
+ de <t t-esc="props.totalPages"/>
+        </span>
+    </div>
+</t>
+</templates>

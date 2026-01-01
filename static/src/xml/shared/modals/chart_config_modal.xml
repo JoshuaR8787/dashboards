@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.ChartConfigModal" owl="1">
+        <div class="dashboard-modal-overlay" t-on-click="props.onClose">
+            <div class="dashboard-modal config-modal" t-on-click.stop="">
+                <div class="modal-header">
+                    <h3>
+                        <i class="fa fa-cog"/>
+ Configuración del Gráfico</h3>
+                    <button class="btn-close" t-on-click="props.onClose">×</button>
+                </div>
+                <div class="config-tabs">
+                    <div class="tab-item" t-att-class="{'active': state.activeTab === 'general'}" t-on-click="() => state.activeTab = 'general'">General</div>
+                    <div class="tab-item" t-att-class="{'active': state.activeTab === 'visual'}" t-on-click="() => state.activeTab = 'visual'">Visualización</div>
+                    <div class="tab-item" t-att-class="{'active': state.activeTab === 'alerts'}" t-on-click="() => state.activeTab = 'alerts'">Alertas</div>
+                </div>
+                <div class="modal-body">
+                    <t t-if="state.activeTab === 'general'">
+                        <div class="config-form">
+                            <div class="form-group">
+                                <label>Título del Gráfico</label>
+                                <input type="text" t-model="state.config.title" class="form-control"/>
+                            </div>
+                            <div class="form-group">
+                                <label>Rango de Datos</label>
+                                <select t-model="state.config.range" class="form-control">
+                                    <option value="7d">Últimos 7 días</option>
+                                    <option value="30d">Últimos 30 días</option>
+                                    <option value="90d">Últimos 90 días</option>
+                                </select>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.activeTab === 'visual'">
+                        <div class="config-form">
+                            <div class="form-group">
+                                <label>Tipo de Gráfico</label>
+                                <select t-model="state.config.type" class="form-control">
+                                    <option value="line">Líneas</option>
+                                    <option value="bar">Barras</option>
+                                    <option value="area">Área</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Color Principal</label>
+                                <input type="color" t-model="state.config.color" class="form-control form-control-color"/>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.activeTab === 'alerts'">
+                        <div class="config-form">
+                            <div class="form-group">
+                                <label>Umbral Crítico</label>
+                                <input type="number" t-model="state.config.threshold_critical" class="form-control"/>
+                            </div>
+                            <div class="form-group">
+                                <label>Umbral de Advertencia</label>
+                                <input type="number" t-model="state.config.threshold_warning" class="form-control"/>
+                            </div>
+                        </div>
+                    </t>
+                    <div class="config-section mt-3">
+                        <h4>Exportar Datos</h4>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-secondary" t-on-click="() => props.onExportCSV(state.config.chartId)">
+                                <i class="fa fa-file-excel-o"/>
+ CSV
+                            </button>
+                            <button class="btn btn-outline-secondary" t-on-click="() => props.onExportPDF(state.config.chartId)">
+                                <i class="fa fa-file-pdf-o"/>
+ PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" t-on-click="props.onClose">Cancelar</button>
+                    <button class="btn btn-primary" t-on-click="onSave">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

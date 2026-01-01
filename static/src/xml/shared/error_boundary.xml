@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.ErrorBoundary" owl="1">
+        <t t-if="state.hasError">
+            <div class="sismode-error-boundary p-4 m-2 border border-danger rounded bg-light shadow-sm">
+                <div class="d-flex align-items-center mb-3 text-danger">
+                    <i class="fa fa-exclamation-triangle fa-2x mr-3"/>
+                    <h5 class="mb-0">Component Error</h5>
+                </div>
+                <p class="text-muted small mb-3">
+                    A problem occurred while rendering this section. The rest of the dashboard remains operational.
+                </p>
+                <div class="bg-white p-2 mb-3 border rounded text-monospace small text-danger overflow-auto" style="max-height: 100px;">
+                    <t t-esc="state.error"/>
+                </div>
+                <button class="btn btn-outline-danger btn-sm" t-on-click="onRetry">
+                    <i class="fa fa-refresh mr-1"/>
+ Retry Component
+                </button>
+            </div>
+        </t>
+        <t t-else="">
+            <t t-slot="default"/>
+        </t>
+    </t>
+</templates>

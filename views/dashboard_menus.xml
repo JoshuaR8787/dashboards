@@ -2,11 +2,7 @@
 <odoo>
     <data>
         <!-- Root Menu for Production Dashboards -->
-        <menuitem 
-            id="menu_production_dashboards_root" 
-            name="Dashboards Producción" 
-            sequence="10" 
-            web_icon="production_dashboard_module_16,static/description/icon.png"/>
+        <menuitem id="menu_production_dashboards_root" name="Dashboards Producción" sequence="10" web_icon="production_dashboard_module_16,static/description/icon.png"/>
 
         <!-- Submenus -->
         <menuitem id="menu_dashboard_management" name="Gerencia" parent="menu_production_dashboards_root" action="dashboard_management_action" sequence="1"/>
@@ -16,7 +12,7 @@
         <menuitem id="menu_dashboard_enlistment" name="Alistamiento" parent="menu_production_dashboards_root" action="dashboard_enlistment_action" sequence="5"/>
         <menuitem id="menu_dashboard_raw_materials" name="Materia Prima" parent="menu_production_dashboards_root" action="dashboard_raw_materials_action" sequence="6"/>
         <menuitem id="menu_dashboard_maintenance" name="Mantenimiento" parent="menu_production_dashboards_root" action="dashboard_maintenance_action" sequence="7"/>
-        <menuitem id="menu_dashboard_continuous_improvement" name="Mejora Continua" parent="menu_production_dashboards_root" action="dashboard_continuous_improvement_action" sequence="8"/>
+        <menuitem id="menu_dashboard_ci_v2" name="Mejora Continua" parent="menu_production_dashboards_root" action="action_dashboard_ci_v2" sequence="8"/>
         <menuitem id="menu_dashboard_product" name="Producto" parent="menu_production_dashboards_root" action="dashboard_product_action" sequence="9"/>
         <menuitem id="menu_dashboard_purchasing" name="Compras" parent="menu_production_dashboards_root" action="dashboard_purchasing_action" sequence="10"/>
     </data>
