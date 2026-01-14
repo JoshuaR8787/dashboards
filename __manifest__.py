@@ -23,6 +23,7 @@
             # Core Utilities & Services
             'production_dashboard_module_16/static/src/js/shared/dashboard_utils.js',
             'production_dashboard_module_16/static/src/js/shared/dashboard_data_service.js',
+            'production_dashboard_module_16/static/src/js/shared/services/ai_service.js',
             'production_dashboard_module_16/static/src/js/shared/dashboard_filter_configs.js',
             
             # Resilience Layer
@@ -35,8 +36,14 @@
             'production_dashboard_module_16/static/src/js/shared/chart_actions.js',
             'production_dashboard_module_16/static/src/js/shared/modals/chart_info_modal.js',
             'production_dashboard_module_16/static/src/js/shared/modals/chart_config_modal.js',
-            'production_dashboard_module_16/static/src/js/shared/modals/chart_ai_modal.js',
+            'production_dashboard_module_16/static/src/js/shared/modals/ai_modal.js',
             'production_dashboard_module_16/static/src/js/shared/modals/kpi_history_modal.js',
+            'production_dashboard_module_16/static/src/js/shared/components/header.js',
+            'production_dashboard_module_16/static/src/js/shared/components/filter_toolbar.js',
+            'production_dashboard_module_16/static/src/js/shared/components/kpi_card.js',
+            'production_dashboard_module_16/static/src/js/shared/components/chart_container.js',
+            'production_dashboard_module_16/static/src/js/shared/components/dashboard_table.js',
+            'production_dashboard_module_16/static/src/js/shared/components/alert_panel.js',
             'production_dashboard_module_16/static/src/js/shared/dashboard_layout.js',
             
             # Base & Layout
@@ -51,6 +58,7 @@
             'production_dashboard_module_16/static/src/js/maintenance/dashboard_maintenance.js',
             'production_dashboard_module_16/static/src/js/continuous_improvement/dashboard_continuous_improvement.js',
             'production_dashboard_module_16/static/src/js/product/dashboard_product.js',
+            'production_dashboard_module_16/static/src/js/production/dashboard_production.js',
             'production_dashboard_module_16/static/src/js/purchasing/dashboard_purchasing.js',
             'production_dashboard_module_16/static/src/js/raw_materials/dashboard_raw_materials.js',
 
@@ -62,10 +70,14 @@
             'production_dashboard_module_16/static/src/xml/shared/chart_actions.xml',
             'production_dashboard_module_16/static/src/xml/shared/modals/chart_info_modal.xml',
             'production_dashboard_module_16/static/src/xml/shared/modals/chart_config_modal.xml',
-            'production_dashboard_module_16/static/src/xml/shared/modals/chart_ai_modal.xml',
+            'production_dashboard_module_16/static/src/xml/shared/modals/ai_modal.xml',
             'production_dashboard_module_16/static/src/xml/shared/modals/kpi_history_modal.xml',
             'production_dashboard_module_16/static/src/xml/shared/components/kpi_card.xml',
             'production_dashboard_module_16/static/src/xml/shared/components/chart_container.xml',
+            'production_dashboard_module_16/static/src/xml/shared/components/header.xml',
+            'production_dashboard_module_16/static/src/xml/shared/components/filter_toolbar.xml',
+            'production_dashboard_module_16/static/src/xml/shared/components/dashboard_table.xml',
+            'production_dashboard_module_16/static/src/xml/shared/components/alert_panel.xml',
             'production_dashboard_module_16/static/src/xml/shared/dashboard_layout.xml',
             'production_dashboard_module_16/static/src/xml/dashboard_template.xml',
         ],

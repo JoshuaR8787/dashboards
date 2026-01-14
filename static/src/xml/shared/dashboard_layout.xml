@@ -6,7 +6,7 @@
             <div class="advanced-filter-panel" t-att-class="{'open': state.showAdvancedPanel}">
                 <div class="panel-header">
                     <h3>Filtros Avanzados</h3>
-                    <button class="close-btn" t-on-click="onToggleAdvancedFilters">
+                    <button class="close-btn" t-on-click="() => this.onToggleAdvancedFilters()">
                         <i class="fa fa-times"></i>
                     </button>
                 </div>
@@ -80,12 +80,12 @@
                     </t>
                 </div>
                 <div class="panel-footer">
-                    <button class="btn btn-secondary" t-on-click="onResetFilters">Reiniciar</button>
-                    <button class="btn btn-primary" t-on-click="onApplyFilters">Aplicar Filtros</button>
+                    <button class="btn btn-secondary" t-on-click="() => this.onResetFilters()">Reiniciar</button>
+                    <button class="btn btn-primary" t-on-click="() => this.onApplyFilters()">Aplicar Filtros</button>
                 </div>
             </div>
             <!-- Overlay -->
-            <div class="panel-overlay" t-if="state.showAdvancedPanel" t-on-click="onToggleAdvancedFilters"></div>
+            <div class="panel-overlay" t-if="state.showAdvancedPanel" t-on-click="() => this.onToggleAdvancedFilters()"></div>
 
             <!-- Sidebar -->
             <div class="dashboard-sidebar">
@@ -109,99 +109,20 @@
 
             <!-- Main Content -->
             <div class="dashboard-main">
-                <!-- Topbar -->
-                <div class="dashboard-topbar">
-                    <div class="header-left">
-                        <t t-if="props.showBackButton">
-                            <button class="back-button" t-on-click="props.onReturnToMain">
-                                <i class="fa fa-chevron-left"></i>
-                            </button>
-                        </t>
-                        <h1 class="page-title" t-esc="props.activeArea"/>
-                    </div>
-                    <div class="header-right">
-                        <!-- Import/Export Buttons -->
-                        <div class="header-actions">
-                            <button class="btn btn-import" t-on-click="onImport">
-                                <i class="fa fa-upload"></i> IMPORTAR DATOS
-                            </button>
-                            <button class="btn btn-export" t-on-click="onExport">
-                                <i class="fa fa-download"></i> EXPORTAR DATOS
-                            </button>
-                        </div>
-                        <!-- Advanced Filters -->
-                        <div class="advanced-filters">
-                            <button class="btn" t-on-click="onToggleAdvancedFilters">
-                                <i class="fa fa-filter"></i> Filtros Avanzados
-                            </button>
-                        </div>
-                        <div class="search-container">
-                            <i class="fa fa-search search-icon"></i>
-                            <input type="text" placeholder="Buscar..."/>
-                        </div>
-                        <div class="header-actions">
-                            <button class="action-btn">
-                                <i class="fa fa-bell-o"></i>
-                                <span class="badge">3</span>
-                            </button>
-                            <button class="action-btn" t-on-click="openConfig">
-                                <i class="fa fa-cog"></i>
-                            </button>
-                        </div>
-                    </div>
+                <!-- Alert Container -->
+                <div class="alert-container position-fixed top-0 end-0 p-3" style="z-index: 1060; width: 350px;">
+                    <t t-foreach="props.alerts || []" t-as="alert" t-key="alert.id">
+                        <AlertPanel id="alert.id" title="alert.name" severity="alert.severity" description="alert.last_triggered" onClose="(id) => onDismissAlert(id)" />
+                    </t>
                 </div>
+
+                <!-- Topbar -->
+                <HeaderComponent title="props.activeArea" showBackButton="props.showBackButton" onReturnToMain="props.onReturnToMain" onImport="() => this.onImport()" onExport="() => this.onExport()" onToggleAdvancedFilters="() => this.onToggleAdvancedFilters()" />
 
                 <!-- Content Area -->
                 <div class="dashboard-content-wrapper p-0">
                     <!-- Quick Filters Bar -->
-                    <div class="dashboard-quick-filters" t-if="props.filterConfig and props.filterConfig.quickFilters">
-                        <div class="quick-filters-left">
-                            <t t-foreach="props.filterConfig.quickFilters" t-as="fieldName" t-key="fieldName">
-                                <t t-set="field" t-value="getFieldDef(fieldName)"/>
-                                <t t-if="field">
-                                    <div class="quick-filter-item">
-                                        <label t-if="field.label" t-esc="field.label"/>
-
-                                        <!-- Date Range -->
-                                        <t t-if="field.type === 'date_range'">
-                                            <div class="quick-date-input">
-                                                <input type="date" t-att-name="field.name + '_from'" t-model="state.filters[field.name + '_from']" t-on-change="onBasicFilterChange"/>
-                                                <span>-</span>
-                                                <input type="date" t-att-name="field.name + '_to'" t-model="state.filters[field.name + '_to']" t-on-change="onBasicFilterChange"/>
-                                            </div>
-                                        </t>
-
-                                        <!-- Select -->
-                                        <t t-if="field.type === 'select'">
-                                            <select class="form-select-sm" t-att-name="field.name" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange">
-                                                <t t-foreach="field.options" t-as="option" t-key="option.value">
-                                                    <option t-att-value="option.value" t-esc="option.label"/>
-                                                </t>
-                                            </select>
-                                        </t>
-
-                                        <!-- Checkbox / Switch -->
-                                        <t t-if="field.type === 'checkbox' || field.type === 'switch'">
-                                            <div class="form-check form-switch-sm">
-                                                <input type="checkbox" class="form-check-input" t-att-name="field.name" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange"/>
-                                            </div>
-                                        </t>
-
-                                        <!-- Text -->
-                                        <t t-if="field.type === 'text'">
-                                            <input type="text" class="form-control-sm" t-att-name="field.name" t-att-placeholder="field.placeholder" t-model="state.filters[field.name]" t-on-change="onBasicFilterChange"/>
-                                        </t>
-                                    </div>
-                                </t>
-                            </t>
-                        </div>
-                        <div class="quick-filters-right">
-                            <button class="btn btn-sm btn-acciones" t-on-click="onImport">Acciones</button>
-                            <button class="btn btn-sm btn-primary" t-on-click="onApplyFilters">Aplicar Filtros</button>
-                            <button class="btn btn-sm btn-outline-danger" t-on-click="onApplyFilters">Guardar Vista</button>
-                            <button class="btn btn-sm btn-secondary" t-on-click="onResetFilters">Restablecer</button>
-                        </div>
-                    </div>
+                    <FilterToolbar filterConfig="props.filterConfig" filters="state.filters" onFilterChange="(val) => this.onQuickFilterChange(val.field, val.value)" onApplyFilters="() => this.onApplyFilters()" onResetFilters="() => this.onResetFilters()" onSaveView="() => this.onSaveView()" onImport="() => this.onImport()" />
                     <t t-slot="content"/>
 
                 </div>
@@ -209,7 +130,11 @@
                 <!-- Footer -->
                 <DashboardFooter/>
             </div>
-            <t t-slot="modals"/>
+            <t t-slot="modals">
+                <ChartConfigModal t-if="props.showConfigPanel" chartId="props.activeChartId" onClose.bind="props.onCloseConfig" />
+                <ChartInfoModal t-if="props.showInfoModal" info="props.activeInfo" onClose.bind="props.onCloseInfo" />
+                <AIModal t-if="props.showAIModal" chartId="props.activeChartId" chartData="props.activeChartData" onClose.bind="props.onCloseAI" />
+            </t>
         </div>
     </t>
 </templates>

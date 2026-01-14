@@ -2,7 +2,6 @@
  * Router
  * Routes incoming HTTP requests to the appropriate simulator module.
  */
-const url = require('url');
 
 class Router {
     constructor() {
@@ -24,9 +23,11 @@ class Router {
      * Handles an incoming request.
      */
     async handle(req, res) {
-        const parsedUrl = url.parse(req.url, true);
+        const baseURL = `http://${req.headers.host || 'localhost'}`;
+        const parsedUrl = new URL(req.url, baseURL);
         const path = parsedUrl.pathname;
         const method = req.method;
+        const query = Object.fromEntries(parsedUrl.searchParams);
 
         // CORS Headers
         res.setHeader('Access-Control-Allow-Origin', '*');
@@ -41,7 +42,7 @@ class Router {
 
         if (this.routes[method] && this.routes[method][path]) {
             try {
-                const result = await this.routes[method][path](parsedUrl.query);
+                const result = await this.routes[method][path](query);
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify(result));
             } catch (error) {

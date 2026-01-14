@@ -11,8 +11,10 @@ import { CI_FILTERS } from "../shared/dashboard_filter_configs";
 import { DashboardPagination } from "../shared/dashboard_pagination";
 import { ChartConfigModal } from "../shared/modals/chart_config_modal";
 import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { AIModal } from "../shared/modals/ai_modal";
 import { ErrorBoundary } from "../shared/error_boundary";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 
 export class DashboardContinuousImprovement extends DashboardBase {
     setup() {
@@ -36,9 +38,7 @@ export class DashboardContinuousImprovement extends DashboardBase {
 
         this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
-        // Chart refs
-        this.chartParetoRef = useRef("chartParetoRef");
-        this.chartConfiabilidadRef = useRef("chartConfiabilidadRef");
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
         onWillStart(async () => {
             await loadChartJs();
@@ -79,19 +79,37 @@ export class DashboardContinuousImprovement extends DashboardBase {
             const paretoData = await this.dashboardData.fetchData('/simulation/api/iv_ci_pareto');
             if (paretoData) {
                 this.state.paretoData = paretoData;
-                this.renderDefectParetoChart();
             }
 
             const reliabilityTrend = await this.dashboardData.fetchData('/simulation/api/iv_ci_reliability_trend');
             if (reliabilityTrend) {
                 this.state.reliabilityTrendData = reliabilityTrend;
-                this.renderReliabilityChart();
             }
         } catch (e) {
             console.error("Error loading continuous improvement data", e);
             this.state.error = "Error al cargar datos de mejora continua: " + e.message;
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    onKPIAction(kpiId, action) {
+        switch (action) {
+            case 'config':
+                this.openConfig(kpiId);
+                break;
+            case 'info':
+                const infoMap = {
+                    'active_projects': { name: 'Proyectos Activos', code: 'KPI-CI-001', area: 'Mejora Continua', description: 'Total de proyectos de mejora en ejecución.', formula: 'COUNT(projects) WHERE state = active', source: 'ERP', frequency: 'Diario' },
+                    'compliance': { name: 'Cumplimiento', code: 'KPI-CI-002', area: 'Mejora Continua', description: 'Porcentaje de hitos completados a tiempo.', formula: '(A tiempo / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'savings': { name: 'Ahorros Est.', code: 'KPI-CI-003', area: 'Finanzas', description: 'Ahorros estimados generados por proyectos de mejora.', formula: 'SUM(savings_est)', source: 'ERP', frequency: 'Mensual' },
+                    'closed_actions': { name: 'AC Cerradas', code: 'KPI-CI-004', area: 'Mejora Continua', description: 'Porcentaje de acciones correctivas cerradas.', formula: '(Cerradas / Total) * 100', source: 'ERP', frequency: 'Diario' }
+                };
+                this.openInfo(kpiId, infoMap[kpiId]);
+                break;
+            case 'ai':
+                this.openAIModal(kpiId);
+                break;
         }
     }
 
@@ -116,14 +134,12 @@ export class DashboardContinuousImprovement extends DashboardBase {
         this.dashboardData.startPolling('/simulation/api/iv_ci_pareto', 5000, (data) => {
             if (data) {
                 this.state.paretoData = data;
-                this.renderDefectParetoChart();
             }
         }, filters);
 
         this.dashboardData.startPolling('/simulation/api/iv_ci_reliability_trend', 5000, (data) => {
             if (data) {
                 this.state.reliabilityTrendData = data;
-                this.renderReliabilityChart();
             }
         }, filters);
     }
@@ -132,29 +148,31 @@ export class DashboardContinuousImprovement extends DashboardBase {
         this.dashboardData.stopAllPolling();
     }
 
-    renderDefectParetoChart() {
-        if (!this.state.paretoData || !this.chartParetoRef.el) return;
+    renderDefectParetoChart(canvas) {
+        if (!canvas) return;
 
-        const existingChart = window.Chart.getChart(this.chartParetoRef.el);
+        canvas.setAttribute('data-chart-id', 'defect_pareto');
+
+        const existingChart = window.Chart.getChart(canvas);
         if (existingChart) existingChart.destroy();
 
-        createParetoChart(this.chartParetoRef.el, {
+        createParetoChart(canvas, {
             labels: this.state.paretoData.labels,
             data: this.state.paretoData.data,
             lineData: this.state.paretoData.lineData
         });
     }
 
-    renderReliabilityChart() {
-        if (!this.state.reliabilityTrendData || !this.chartConfiabilidadRef.el) return;
+    renderReliabilityChart(canvas) {
+        if (!this.state.reliabilityTrendData || !canvas) return;
         const data = this.state.reliabilityTrendData;
-        const existingChart = window.Chart.getChart(this.chartConfiabilidadRef.el);
+        const existingChart = window.Chart.getChart(canvas);
         if (existingChart) {
             existingChart.data.labels = data.labels;
             existingChart.data.datasets[0].data = data.values;
             existingChart.update();
         } else {
-            new window.Chart(this.chartConfiabilidadRef.el, {
+            new window.Chart(canvas, {
                 type: 'bar',
                 data: {
                     labels: data.labels,
@@ -188,7 +206,9 @@ DashboardContinuousImprovement.components = {
     DashboardPagination,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal
+    AIModal,
+    KpiCard,
+    ChartContainer
 };
 
 registry.category("actions").add("dashboard_continuous_improvement_action", DashboardContinuousImprovement);

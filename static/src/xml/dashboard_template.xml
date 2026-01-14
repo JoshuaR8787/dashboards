@@ -3,174 +3,52 @@
     <!-- Dashboard Management -->
     <t t-name="production_dashboard_module_16.DashboardManagement" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'Tablero General'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'management'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
-                    <div class="o_dashboard_management_content p-4">
+                    <div class="container-fluid p-4">
                         <t t-if="state.loading">
-                            <div class="o_loading_overlay">
-                                <i class="fa fa-spinner fa-spin fa-3x"></i>
-                            </div>
-                        </t>
-                        <t t-if="state.error">
-                            <div class="alert alert-danger" role="alert">
-                                <h4 class="alert-heading">Error de Carga</h4>
-                                <p t-esc="state.error"/>
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
                             </div>
                         </t>
                         <t t-else="">
                             <!-- Top KPI Row (4 Cards) -->
                             <div class="kpi-grid mb-4">
-                                <div class="sismode-kpi-card cursor-pointer" t-on-click="() => this.onKPIClick('orders_approved', 'Órdenes Aprobadas')">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Órdenes Aprobadas</h3>
-                                        <ChartActions onConfig="() => openConfig('orders_approved')" onInfo="() => openInfo('orders_approved', { name: 'Órdenes Aprobadas', code: 'KPI-MG-001', area: 'Gestión', description: 'Total de órdenes de producción aprobadas.', formula: 'COUNT(orders) WHERE state = approved', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('orders_approved')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-check-circle"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value" t-esc="state.ordersApproved"/>
-                                    <div class="kpi-footer">
-                                        <a href="#" class="kpi-link">Ver más <i class="fa fa-arrow-right"></i>
-                                        </a>
-                                        <div class="kpi-trend positive">
-                                            <i class="fa fa-caret-up"></i> 12%
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sismode-kpi-card cursor-pointer" t-on-click="() => this.onKPIClick('new_designs', 'Nuevos Diseños')">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Nuevos Diseños</h3>
-                                        <ChartActions onConfig="() => openConfig('new_designs')" onInfo="() => openInfo('new_designs', { name: 'Nuevos Diseños', code: 'KPI-MG-002', area: 'Diseño', description: 'Total de nuevos diseños creados.', formula: 'COUNT(designs)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('new_designs')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-pencil-square"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value" t-esc="state.newDesigns"/>
-                                    <div class="kpi-footer">
-                                        <a href="#" class="kpi-link">Ver más <i class="fa fa-arrow-right"></i>
-                                        </a>
-                                        <div class="kpi-trend positive">
-                                            <i class="fa fa-caret-up"></i> 5%
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sismode-kpi-card cursor-pointer" t-on-click="() => this.onKPIClick('rope_violations', 'Violaciones de Cuerda')">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Violaciones de Cuerda</h3>
-                                        <ChartActions onConfig="() => openConfig('rope_violations')" onInfo="() => openInfo('rope_violations', { name: 'Violaciones de Cuerda', code: 'KPI-MG-003', area: 'Producción', description: 'Alertas de violaciones en la secuencia de producción.', formula: 'COUNT(violations)', source: 'Sensores', frequency: 'Real-time' })" onAI="() => openAIModal('rope_violations')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-exclamation-triangle"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value" t-esc="state.ropeViolations"/>
-                                    <div class="kpi-footer">
-                                        <a href="#" class="kpi-link">Ver más <i class="fa fa-arrow-right"></i>
-                                        </a>
-                                        <div class="kpi-trend negative">
-                                            <i class="fa fa-caret-down"></i> 2%
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sismode-kpi-card cursor-pointer" t-on-click="() => this.onKPIClick('active_projects', 'Proyectos Activos')">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Proyectos Activos</h3>
-                                        <ChartActions onConfig="() => openConfig('active_projects')" onInfo="() => openInfo('active_projects', { name: 'Proyectos Activos', code: 'KPI-MG-004', area: 'Gestión', description: 'Total de proyectos en ejecución.', formula: 'COUNT(projects) WHERE state = active', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('active_projects')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-tasks"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value" t-esc="state.activeProjects"/>
-                                    <div class="kpi-footer">
-                                        <a href="#" class="kpi-link">Ver más <i class="fa fa-arrow-right"></i>
-                                        </a>
-                                        <div class="kpi-trend positive">
-                                            <i class="fa fa-caret-up"></i> 8%
-                                        </div>
-                                    </div>
-                                </div>
+                                <KpiCard id="'orders_approved'" title="'ÓRDENES APROBADAS'" value="state.ordersApproved" icon="'fa-check-circle'" trend="'up'" difference="'12%'" onMoreInfo="() => this.onKPIClick('orders_approved', 'Órdenes Aprobadas')" onAction="(action) => this.onKPIAction('orders_approved', action)" />
+                                <KpiCard id="'new_designs'" title="'Nuevos Diseños'" value="state.newDesigns" icon="'fa-pencil-square'" trend="'up'" difference="'5%'" onMoreInfo="() => this.onKPIClick('new_designs', 'Nuevos Diseños')" onAction="(action) => this.onKPIAction('new_designs', action)" />
+                                <KpiCard id="'rope_violations'" title="'Violaciones de Cuerda'" value="state.ropeViolations" icon="'fa-exclamation-triangle'" trend="'down'" difference="'2%'" status="'danger'" onMoreInfo="() => this.onKPIClick('rope_violations', 'Violaciones de Cuerda')" onAction="(action) => this.onKPIAction('rope_violations', action)" />
+                                <KpiCard id="'active_projects'" title="'Proyectos Activos'" value="state.activeProjects" icon="'fa-tasks'" trend="'up'" difference="'8%'" onMoreInfo="() => this.onKPIClick('active_projects', 'Proyectos Activos')" onAction="(action) => this.onKPIAction('active_projects', action)" />
                             </div>
 
                             <!-- Middle Row (3 Cards/Charts) -->
                             <div class="row mb-4">
                                 <div class="col-md-4">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title">Cumplimiento de Entrega</h3>
-                                            <ChartActions onConfig="() => openConfig('delivery_compliance')" onInfo="() => openInfo('delivery_compliance', { name: 'Cumplimiento de Entrega', code: 'KPI-MG-005', area: 'Logística', description: 'Porcentaje de pedidos entregados a tiempo.', formula: '(A tiempo / Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('delivery_compliance')" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i class="fa fa-truck"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value">
-                                            <t t-esc="state.deliveryOnTimePct"/>
-%</div>
-                                        <div class="kpi-footer">
-                                            <span class="text-muted fs-7">Eficiencia: <t t-esc="state.deliveryEfficiencyPct"/>
-%</span>
-                                        </div>
-                                    </div>
+                                    <KpiCard id="'delivery_compliance'" title="'Cumplimiento de Entrega'" value="state.deliveryOnTimePct" unit="'%'" icon="'fa-truck'" showMore="false" onAction="(action) => this.onKPIAction('delivery_compliance', action)" />
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title">Valor Producción Diaria</h3>
-                                            <ChartActions onConfig="() => openConfig('daily_prod_value')" onInfo="() => openInfo('daily_prod_value', { name: 'Valor Producción Diaria', code: 'KPI-MG-006', area: 'Finanzas', description: 'Valor monetario de la producción diaria.', formula: 'SUM(unidades * precio)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('daily_prod_value')" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i class="fa fa-dollar"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value">$                                            <t t-esc="state.productionValueDay"/>
-                                        </div>
-                                        <div class="kpi-footer">
-                                            <a href="#" class="kpi-link">Ver detalles <i class="fa fa-arrow-right"></i>
-                                            </a>
-                                        </div>
-                                    </div>
+                                    <KpiCard id="'daily_prod_value'" title="'VALOR PRODUCCIÓN DIARIA'" value="state.productionValueDay" unit="'$'" icon="'fa-dollar'" onMoreInfo="() => this.onKPIClick('daily_prod_value', 'Valor Producción Diaria')" onAction="(action) => this.onKPIAction('daily_prod_value', action)" />
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="chart-container m-0">
-                                        <div class="chart-header">
-                                            <h5>Distribución de Carga</h5>
-                                            <ChartActions onConfig="() => openConfig('load_distribution')" onInfo="() => openInfo('load_distribution', { name: 'Distribución de Carga', code: 'CHT-MG-001', area: 'Producción', description: 'Carga de trabajo por área.', formula: 'Carga / Capacidad', source: 'ERP', frequency: 'Real-time' })" onAI="() => openAIModal('load_distribution')" />
-                                        </div>
-                                        <div class="chart-content" style="height: 120px;">
-                                            <div class="progress mb-2" style="height: 8px;">
-                                                <div class="progress-bar bg-primary" role="progressbar" style="width: 75%"></div>
-                                            </div>
-                                            <div class="progress mb-2" style="height: 8px;">
-                                                <div class="progress-bar bg-success" role="progressbar" style="width: 60%"></div>
-                                            </div>
-                                            <div class="progress" style="height: 8px;">
-                                                <div class="progress-bar bg-warning" role="progressbar" style="width: 45%"></div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <ChartContainer id="'load_distribution'" title="'Distribución de Carga'" type="'bar'" height="'120px'" onRender="(canvas) => this.renderLoadDistributionChart(canvas)" onConfig="() => this.openConfig('load_distribution')" onInfo="() => this.openInfo('load_distribution', { name: 'Distribución de Carga', code: 'CHT-MG-001', area: 'Producción', description: 'Carga de trabajo por área.', formula: 'Carga / Capacidad', source: 'ERP', frequency: 'Real-time' })" onAI="() => this.openAIModal('load_distribution', { chartId: 'load_distribution' })" />
                                 </div>
                             </div>
 
                             <!-- Bottom Row (Main Chart) -->
                             <div class="row">
                                 <div class="col-12">
-                                    <div class="chart-container">
-                                        <div class="chart-header">
-                                            <h5>Tendencia de Producción vs Meta</h5>
-                                            <ChartActions onConfig="() => openConfig('production_trend')" onInfo="() => openInfo('production_trend', { name: 'Tendencia de Producción', code: 'PROD_TREND', description: 'Compara la producción real acumulada contra la meta planificada.', formula: 'SUM(Producción Real) vs SUM(Meta)', unit: 'Unidades', source: 'Odoo MES', frequency: 'Diaria' })" onAI="() => openAIModal('production_trend')" />
-                                        </div>
-                                        <div class="chart-content" style="height: 300px;">
-                                            <canvas id="productionTrendChart"></canvas>
-                                        </div>
-                                    </div>
+                                    <ChartContainer id="'production_trend'" title="'Tendencia de Producción vs Meta'" type="'line'" height="'300px'" onRender="(canvas) => this.renderProductionTrendChart(canvas)" onConfig="() => this.openConfig('production_trend')" onInfo="() => this.openInfo('production_trend', { name: 'Tendencia de Producción', code: 'PROD_TREND', description: 'Compara la producción real acumulada contra la meta planificada.', formula: 'SUM(Producción Real) vs SUM(Meta)', unit: 'Unidades', source: 'Odoo MES', frequency: 'Diaria' })" onAI="() => this.openAIModal('production_trend', { chartId: 'production_trend' })" />
                                 </div>
                             </div>
                         </t>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
                     </div>
                 </t>
                 <t t-set-slot="modals">
-                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
-                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
-                    <KPIHistoryModal t-if="state.showKPIModal" title="state.kpiModalTitle" data="state.kpiModalData" labels="state.kpiModalLabels" onClose.bind="closeKPIModal" />
+                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="this.closeConfig" onSave.bind="this.closeConfig" />
+                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="this.closeInfo" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
+                    <KPIHistoryModal t-if="state.showKPIModal" kpiId="state.activeKPIId" kpiTitle="state.activeKPITitle" onClose.bind="this.closeKPIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
@@ -179,275 +57,47 @@
     <!-- Dashboard Engineering -->
     <t t-name="production_dashboard_module_16.DashboardEngineering" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'engineering'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'engineering'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row mb-4 g-3">
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">SLA Solicitudes</h3>
-                                        <ChartActions onConfig="() => openConfig('sla_requests')" onInfo="() => openInfo('sla_requests', { name: 'SLA Solicitudes', code: 'KPI-EN-001', area: 'Ingeniería', description: 'Porcentaje de solicitudes atendidas dentro del SLA.', formula: '(Atendidas / Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('sla_requests')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-check-circle"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_1"/>
-%</div>
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Pruebas a Tiempo</h3>
-                                        <ChartActions onConfig="() => openConfig('tests_on_time')" onInfo="() => openInfo('tests_on_time', { name: 'Pruebas a Tiempo', code: 'KPI-EN-002', area: 'Ingeniería', description: 'Porcentaje de pruebas realizadas a tiempo.', formula: '(Pruebas OK / Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('tests_on_time')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-clock-o"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_2"/>
-%</div>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Base Comercial</h3>
-                                        <ChartActions onConfig="() => openConfig('commercial_base')" onInfo="() => openInfo('commercial_base', { name: 'Base Comercial', code: 'KPI-EN-003', area: 'Ingeniería', description: 'Porcentaje de base comercial completada.', formula: '(Completada / Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('commercial_base')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-database"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_3"/>
-%</div>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Lead Time Prom.</h3>
-                                        <ChartActions onConfig="() => openConfig('avg_lead_time')" onInfo="() => openInfo('avg_lead_time', { name: 'Lead Time Promedio', code: 'KPI-EN-004', area: 'Ingeniería', description: 'Tiempo promedio de respuesta en horas.', formula: 'AVG(Lead Time)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('avg_lead_time')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-tachometer"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.lead_time_stats.avg_hours"/>
- h</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row mb-4 g-3">
-                            <div class="col-lg-8">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Tendencia de Eficiencia Global</h5>
-                                        <ChartActions onConfig="() => openConfig('efficiency_trend')" onInfo="() => openInfo('efficiency_trend', { name: 'Tendencia de Eficiencia Global', code: 'CHT-EN-001', area: 'Ingeniería', description: 'Evolución de la eficiencia global.', formula: 'AVG(Eficiencia)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('efficiency_trend')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartEfficiencyTrendRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-4">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Precisión Conversión</h5>
-                                    </div>
-                                    <div class="chart-content d-flex flex-column justify-content-center align-items-center" style="height: 300px;">
-                                        <canvas t-ref="chartGaugeRef"></canvas>
-                                        <div class="mt-2 text-center">
-                                            <h2 class="fw-bold">
-                                                <t t-esc="state.gauge_value"/>
-%</h2>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
-                    </div>
-                </t>
-                <t t-set-slot="modals">
-                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
-                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
-                </t>
-            </DashboardLayout>
-        </ErrorBoundary>
-    </t>
-
-    <!-- Dashboard Design -->
-    <t t-name="production_dashboard_module_16.DashboardDesign" owl="1">
-        <ErrorBoundary>
-            <DashboardLayout activeArea="'design'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
-                <t t-set-slot="content">
-                    <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Diseños Nuevos', value: state.kpi_disenos_nuevos, icon: 'fa-paint-brush' }, { label: 'Aprobaciones Pendientes', value: state.kpi_aprobaciones_pendientes, icon: 'fa-clock-o' }, { label: 'Muestras Activas', value: state.kpi_muestras_activas, icon: 'fa-cube' }, { label: 'Revisiones de Calidad', value: state.kpi_revisiones_calidad, icon: 'fa-check-circle' }]" t-as="kpi" t-key="kpi.label">
+                        </t>
+                        <t t-else="">
+                            <div class="row mb-4 g-3">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-DS', area: 'Diseño', description: 'Métrica de diseño: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'sla_requests'" title="'SLA Solicitudes'" value="state.kpi_1" unit="'%'" icon="'fa-check-circle'" onAction="(action) => this.onKPIAction('sla_requests', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Tendencia de Diseños</h5>
-                                        <ChartActions onConfig="() => openConfig('design_trend')" onInfo="() => openInfo('design_trend', { name: 'Tendencia de Diseños', code: 'CHT-DS-001', area: 'Diseño', description: 'Evolución de nuevos diseños.', formula: 'COUNT(Diseños)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('design_trend')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartTendenciaRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Distribución por Categoría</h5>
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartCategoriaRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
-                    </div>
-                </t>
-                <t t-set-slot="modals">
-                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
-                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
-                </t>
-            </DashboardLayout>
-        </ErrorBoundary>
-    </t>
-
-    <!-- Dashboard Planning -->
-    <t t-name="production_dashboard_module_16.DashboardPlanning" owl="1">
-        <ErrorBoundary>
-            <DashboardLayout activeArea="'planning'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
-                <t t-set-slot="content">
-                    <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Órdenes Planificadas', value: state.kpi_ordenes_planificadas, icon: 'fa-calendar-check-o' }, { label: 'Cumplimiento', value: state.kpi_cumplimiento + '%', icon: 'fa-check-circle' }, { label: 'Capacidad Utilizada', value: state.kpi_capacidad_utilizada + '%', icon: 'fa-tachometer' }, { label: 'Órdenes con Retraso', value: state.kpi_retrasos, icon: 'fa-exclamation-triangle' }]" t-as="kpi" t-key="kpi.label">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-PL', area: 'Planificación', description: 'Métrica de planificación: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'tests_on_time'" title="'Pruebas a Tiempo'" value="state.kpi_2" unit="'%'" icon="'fa-clock-o'" onAction="(action) => this.onKPIAction('tests_on_time', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-8">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Cumplimiento de Entregas</h5>
-                                        <ChartActions onConfig="() => openConfig('delivery_fulfillment')" onInfo="() => openInfo('delivery_fulfillment', { name: 'Cumplimiento de Entregas', code: 'CHT-PL-001', area: 'Planificación', description: 'Evolución del cumplimiento de entregas.', formula: '(Entregadas / Planificadas) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('delivery_fulfillment')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartCumplimientoRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-4">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Carga de Producción</h5>
-                                        <ChartActions onConfig="() => openConfig('production_load')" onInfo="() => openInfo('production_load', { name: 'Carga de Producción', code: 'CHT-PL-002', area: 'Planificación', description: 'Carga de trabajo planificada por área.', formula: 'SUM(Horas)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('production_load')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartCargaRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
-                    </div>
-                </t>
-                <t t-set-slot="modals">
-                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
-                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
-                </t>
-            </DashboardLayout>
-        </ErrorBoundary>
-    </t>
-
-    <!-- Dashboard Enlistment -->
-    <t t-name="production_dashboard_module_16.DashboardEnlistment" owl="1">
-        <ErrorBoundary>
-            <DashboardLayout activeArea="'enlistment'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
-                <t t-set-slot="content">
-                    <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Órdenes Alistadas', value: state.kpi_ordenes_alistadas, icon: 'fa-check' }, { label: 'Tiempo Promedio', value: state.kpi_tiempo_promedio + ' h', icon: 'fa-clock-o' }, { label: 'Eficiencia', value: state.kpi_eficiencia + '%', icon: 'fa-line-chart' }, { label: 'Pendientes', value: state.kpi_pendientes, icon: 'fa-list' }]" t-as="kpi" t-key="kpi.label">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-EL', area: 'Alistamiento', description: 'Métrica de alistamiento: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'commercial_base'" title="'Base Comercial'" value="state.kpi_3" unit="'%'" icon="'fa-database'" onAction="(action) => this.onKPIAction('commercial_base', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-8">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Tiempo de Alistamiento</h5>
-                                        <ChartActions onConfig="() => openConfig('enlistment_time')" onInfo="() => openInfo('enlistment_time', { name: 'Tiempo de Alistamiento', code: 'CHT-EL-001', area: 'Alistamiento', description: 'Evolución del tiempo de alistamiento.', formula: 'AVG(Tiempo)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('enlistment_time')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartTiempoRef"></canvas>
-                                    </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'avg_lead_time'" title="'Lead Time Prom.'" value="state.lead_time_stats.avg_hours" unit="' h'" icon="'fa-tachometer'" onAction="(action) => this.onKPIAction('avg_lead_time', action)" />
                                 </div>
                             </div>
-                            <div class="col-lg-4">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Eficiencia Diaria</h5>
-                                        <ChartActions onConfig="() => openConfig('daily_efficiency')" onInfo="() => openInfo('daily_efficiency', { name: 'Eficiencia Diaria', code: 'CHT-EL-002', area: 'Alistamiento', description: 'Eficiencia diaria en el alistamiento.', formula: '(Real / Plan) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('daily_efficiency')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartEficienciaRef"></canvas>
-                                    </div>
+                            <div class="row mb-4 g-3">
+                                <div class="col-lg-8">
+                                    <ChartContainer id="'efficiency_trend'" title="'Tendencia de Eficiencia Global'" type="'line'" height="'300px'" onRender="(canvas) => this.renderEfficiencyTrendChart(canvas)" onConfig="() => this.openConfig('efficiency_trend')" onInfo="() => this.openInfo('efficiency_trend', { name: 'Tendencia de Eficiencia Global', code: 'CHT-EN-001', area: 'Ingeniería', description: 'Evolución de la eficiencia global.', formula: 'AVG(Eficiencia)', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('efficiency_trend', { chartId: 'efficiency_trend' })" />
+                                </div>
+                                <div class="col-lg-4">
+                                    <ChartContainer id="'conversion_accuracy'" title="'Precisión Conversión'" type="'doughnut'" height="'300px'" onRender="(canvas) => this.renderGaugeChart(canvas)" onConfig="() => this.openConfig('conversion_accuracy')" onInfo="() => this.openInfo('conversion_accuracy', { name: 'Precisión Conversión', code: 'CHT-EN-002', area: 'Ingeniería', description: 'Precisión en la conversión de diseños.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('conversion_accuracy', { chartId: 'conversion_accuracy' })" />
                                 </div>
                             </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
@@ -456,56 +106,47 @@
     <!-- Dashboard Maintenance -->
     <t t-name="production_dashboard_module_16.DashboardMaintenance" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'maintenance'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'maintenance'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Manten. Preventivo', value: state.kpi_manten_preventivo, icon: 'fa-wrench' }, { label: 'Manten. Correctivo', value: state.kpi_manten_correctivo, icon: 'fa-exclamation-circle' }, { label: 'Disponibilidad', value: state.kpi_disponibilidad + '%', icon: 'fa-check-circle' }, { label: 'Órdenes Abiertas', value: state.kpi_ordenes_abiertas, icon: 'fa-folder-open' }]" t-as="kpi" t-key="kpi.label">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-MT', area: 'Mantenimiento', description: 'Métrica de mantenimiento: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'preventive'" title="'Manten. Preventivo'" value="state.kpi_manten_preventivo" icon="'fa-wrench'" onAction="(action) => this.onKPIAction('preventive', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Mantenimientos por Mes</h5>
-                                        <ChartActions onConfig="() => openConfig('monthly_maintenance')" onInfo="() => openInfo('monthly_maintenance', { name: 'Mantenimientos por Mes', code: 'CHT-MT-001', area: 'Mantenimiento', description: 'Total de mantenimientos realizados por mes.', formula: 'COUNT(Mantenimientos)', source: 'ERP', frequency: 'Mensual' })" onAI="() => openAIModal('monthly_maintenance')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartMantenimientoRef"></canvas>
-                                    </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'corrective'" title="'Manten. Correctivo'" value="state.kpi_manten_correctivo" icon="'fa-exclamation-circle'" onAction="(action) => this.onKPIAction('corrective', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'availability'" title="'Disponibilidad'" value="state.kpi_disponibilidad" unit="'%'" icon="'fa-check-circle'" onAction="(action) => this.onKPIAction('availability', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'open_orders'" title="'Órdenes Abiertas'" value="state.kpi_ordenes_abiertas" icon="'fa-folder-open'" onAction="(action) => this.onKPIAction('open_orders', action)" />
                                 </div>
                             </div>
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Disponibilidad de Equipos</h5>
-                                        <ChartActions onConfig="() => openConfig('equipment_availability')" onInfo="() => openInfo('equipment_availability', { name: 'Disponibilidad de Equipos', code: 'CHT-MT-002', area: 'Mantenimiento', description: 'Porcentaje de tiempo que los equipos están disponibles.', formula: '(Tiempo Disponible / Tiempo Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('equipment_availability')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartDisponibilidadRef"></canvas>
-                                    </div>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'monthly_maintenance'" title="'Mantenimientos por Mes'" type="'bar'" height="'300px'" onRender="(canvas) => this.updateMaintChart(canvas, state.maintStats)" onConfig="() => this.openConfig('monthly_maintenance')" onInfo="() => this.openInfo('monthly_maintenance', { name: 'Mantenimientos por Mes', code: 'CHT-MT-001', area: 'Mantenimiento', description: 'Total de mantenimientos realizados por mes.', formula: 'COUNT(Mantenimientos)', source: 'ERP', frequency: 'Mensual' })" onAI="() => this.openAIModal('monthly_maintenance', { chartId: 'monthly_maintenance' })" />
+                                </div>
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'equipment_availability'" title="'Disponibilidad de Equipos'" type="'line'" height="'300px'" onRender="(canvas) => this.updateAvailabilityChart(canvas, state.availabilityTrend)" onConfig="() => this.openConfig('equipment_availability')" onInfo="() => this.openInfo('equipment_availability', { name: 'Disponibilidad de Equipos', code: 'CHT-MT-002', area: 'Mantenimiento', description: 'Porcentaje de tiempo que los equipos están disponibles.', formula: '(Tiempo Disponible / Tiempo Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('equipment_availability', { chartId: 'equipment_availability' })" />
                                 </div>
                             </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
@@ -514,95 +155,142 @@
     <!-- Dashboard Continuous Improvement -->
     <t t-name="production_dashboard_module_16.DashboardContinuousImprovement" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'improvement'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'improvement'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeChartData="state.activeChartData" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row g-4 mb-4">
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Proyectos Activos</h3>
-                                        <ChartActions onConfig="() => openConfig('ci_active_projects')" onInfo="() => openInfo('ci_active_projects', { name: 'Proyectos Activos (MC)', code: 'KPI-CI-001', area: 'Mejora Continua', description: 'Total de proyectos de mejora activos.', formula: 'COUNT(Proyectos)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('ci_active_projects')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-tasks"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_proyectos_activos"/>
-                                    </div>
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">% Cumplimiento</h3>
-                                        <ChartActions onConfig="() => openConfig('ci_compliance')" onInfo="() => openInfo('ci_compliance', { name: 'Cumplimiento (MC)', code: 'KPI-CI-002', area: 'Mejora Continua', description: 'Porcentaje de cumplimiento de hitos.', formula: '(Hitos OK / Total) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('ci_compliance')" />
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-check-circle"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_cumplimiento"/>
-%</div>
+                        </t>
+                        <t t-else="">
+                            <div class="row mb-4 g-3">
+                                <div class="col-md-3">
+                                    <KpiCard id="'ci_active_projects'" title="'Proyectos Activos'" value="state.kpi_proyectos_activos" icon="'fa-tasks'" onAction="(action) => this.onKPIAction('ci_active_projects', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'ci_compliance'" title="'% Cumplimiento'" value="state.kpi_cumplimiento" unit="'%'" icon="'fa-check-circle'" onAction="(action) => this.onKPIAction('ci_compliance', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'ci_savings'" title="'Ahorros Est.'" value="state.kpi_ahorros" icon="'fa-money'" onAction="(action) => this.onKPIAction('ci_savings', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'ci_closed_actions'" title="'% AC Cerradas'" value="state.kpi_ac_cerradas" unit="'%'" icon="'fa-lock'" onAction="(action) => this.onKPIAction('ci_closed_actions', action)" />
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">Ahorros Estimados</h3>
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-dollar"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">$                                        <t t-esc="state.kpi_ahorros"/>
-                                    </div>
+
+                            <div class="row mb-4 g-3">
+                                <div class="col-lg-7">
+                                    <ChartContainer id="'defect_pareto'" title="'Pareto de Defectos'" type="'pareto'" height="'350px'" onRender="(canvas) => this.renderDefectParetoChart(canvas)" onConfig="() => this.openConfig('defect_pareto')" onInfo="() => this.openInfo('defect_pareto', { name: 'Pareto de Defectos', code: 'CHT-CI-001', area: 'Calidad', description: 'Distribución de defectos por categoría.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('defect_pareto', state.paretoData)" />
+                                </div>
+                                <div class="col-lg-5">
+                                    <ChartContainer id="'reliability_trend'" title="'Tendencia de Confiabilidad'" type="'bar'" height="'350px'" onRender="(canvas) => this.renderReliabilityChart(canvas)" onConfig="() => this.openConfig('reliability_trend')" onInfo="() => this.openInfo('reliability_trend', { name: 'Tendencia de Confiabilidad', code: 'CHT-CI-002', area: 'Mantenimiento', description: 'Evolución de la confiabilidad de equipos.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('reliability_trend', state.reliabilityTrendData)" />
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div class="sismode-kpi-card">
-                                    <div class="kpi-header">
-                                        <h3 class="kpi-title">% AC Cerradas</h3>
-                                        <div class="kpi-icon-wrapper">
-                                            <i class="fa fa-check-square-o"></i>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value">
-                                        <t t-esc="state.kpi_ac_cerradas"/>
-%</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row g-4">
-                            <div class="col-lg-5">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Análisis de Defectos (Pareto)</h5>
-                                        <ChartActions onConfig="() => openConfig('ci_pareto')" onInfo="() => openInfo('ci_pareto', { name: 'Análisis de Defectos', code: 'CHT-CI-001', area: 'Mejora Continua', description: 'Pareto de defectos más comunes.', formula: 'COUNT(Defectos) GROUP BY Tipo', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('ci_pareto')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartParetoRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-7">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Confiabilidad</h5>
-                                        <ChartActions onConfig="() => openConfig('ci_reliability')" onInfo="() => openInfo('ci_reliability', { name: 'Confiabilidad', code: 'CHT-CI-002', area: 'Mejora Continua', description: 'Evolución de la confiabilidad de procesos.', formula: 'AVG(Confiabilidad)', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('ci_reliability')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartConfiabilidadRef"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
+                </t>
+            </DashboardLayout>
+        </ErrorBoundary>
+    </t>
+
+    <!-- Dashboard Planning -->
+    <t t-name="production_dashboard_module_16.DashboardPlanning" owl="1">
+        <ErrorBoundary>
+            <DashboardLayout activeArea="'planning'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeChartData="state.activeChartData" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
+                <t t-set-slot="content">
+                    <div class="container-fluid p-4">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3">
+                                    <KpiCard id="'planned_orders'" title="'Órdenes Planificadas'" value="state.kpi_ordenes_planificadas" icon="'fa-calendar'" onAction="(action) => this.onKPIAction('planned_orders', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'fulfillment'" title="'Cumplimiento'" value="state.kpi_cumplimiento" unit="'%'" icon="'fa-line-chart'" onAction="(action) => this.onKPIAction('fulfillment', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'capacity'" title="'Capacidad Utilizada'" value="state.kpi_capacidad_utilizada" unit="'%'" icon="'fa-bar-chart'" onAction="(action) => this.onKPIAction('capacity', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'delays'" title="'Retrasos Detectados'" value="state.kpi_retrasos" icon="'fa-warning'" status="'danger'" onAction="(action) => this.onKPIAction('delays', action)" />
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-lg-12">
+                                    <ChartContainer id="'workload_capacity'" title="'Carga de Trabajo vs Capacidad'" type="'bar'" height="'350px'" onRender="(canvas) => this.updateLoadChart(canvas, state.areaLoadData)" onConfig="() => this.openConfig('workload_capacity')" onInfo="() => this.openInfo('workload_capacity', { name: 'Carga vs Capacidad', code: 'CHT-PL-001', area: 'Planificación', description: 'Compara la carga de trabajo planificada contra la capacidad disponible.', formula: 'Carga / Capacidad', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('workload_capacity', state.areaLoadData)" />
+                                </div>
+                            </div>
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
+                    </div>
+                </t>
+                <t t-set-slot="modals">
+                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
+                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
+                </t>
+            </DashboardLayout>
+        </ErrorBoundary>
+    </t>
+    <!-- Dashboard Production -->
+    <t t-name="production_dashboard_module_16.DashboardProduction" owl="1">
+        <ErrorBoundary>
+            <DashboardLayout activeArea="'production'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
+                <t t-set-slot="content">
+                    <div class="container-fluid p-4">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3">
+                                    <KpiCard id="'oee_global'" title="'OEE Global'" value="state.kpi_oee" unit="'%'" icon="'fa-line-chart'" onAction="(action) => this.onKPIAction('oee_global', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'units_produced'" title="'Unidades Producidas'" value="state.kpi_unidades" icon="'fa-cube'" onAction="(action) => this.onKPIAction('units_produced', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'scrap_rate'" title="'Scrap / Desperdicio'" value="state.kpi_scrap" unit="'%'" icon="'fa-trash'" onAction="(action) => this.onKPIAction('scrap_rate', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'machine_stops'" title="'Paradas de Máquina'" value="state.kpi_paradas" icon="'fa-stop-circle'" onAction="(action) => this.onKPIAction('machine_stops', action)" />
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-lg-8">
+                                    <ChartContainer id="'oee_by_line'" title="'OEE por Línea de Producción'" type="'bar'" height="'350px'" onRender="(canvas) => this.renderChart(canvas, this.getOEEChartConfig())" onConfig="() => this.openConfig('oee_by_line')" onInfo="() => this.openInfo('oee_by_line', { name: 'OEE por Línea', code: 'CHT-PR-001', area: 'Producción', description: 'Eficiencia General de los Equipos por cada línea.', formula: 'Disponibilidad * Rendimiento * Calidad', source: 'ERP', frequency: 'Real-time' })" onAI="() => this.openAIModal('oee_by_line', { chartId: 'oee_by_line' })" />
+                                </div>
+                                <div class="col-lg-4">
+                                    <ChartContainer id="'scrap_distribution'" title="'Distribución de Scrap'" type="'doughnut'" height="'350px'" onRender="(canvas) => this.renderChart(canvas, this.getScrapChartConfig())" onConfig="() => this.openConfig('scrap_distribution')" onInfo="() => this.openInfo('scrap_distribution', { name: 'Distribución de Scrap', code: 'CHT-PR-002', area: 'Producción', description: 'Causas principales de desperdicio.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('scrap_distribution', { chartId: 'scrap_distribution' })" />
+                                </div>
+                            </div>
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
+                    </div>
+                </t>
+                <t t-set-slot="modals">
+                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
+                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
@@ -611,113 +299,96 @@
     <!-- Dashboard Product -->
     <t t-name="production_dashboard_module_16.DashboardProduct" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'product'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'product'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Productos Activos', value: state.kpi_productos_activos, icon: 'fa-cube' }, { label: 'Lanzamientos', value: state.kpi_lanzamientos, icon: 'fa-rocket' }, { label: 'En Desarrollo', value: state.kpi_en_desarrollo, icon: 'fa-cogs' }, { label: 'Aprobados', value: state.kpi_aprobados, icon: 'fa-check-circle' }]" t-as="kpi" t-key="kpi.label">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-PR', area: 'Producto', description: 'Métrica de producto: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'active_products'" title="'Productos Activos'" value="state.kpi_productos_activos" icon="'fa-cube'" onAction="(action) => this.onKPIAction('active_products', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Distribución por Categoría</h5>
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartProductosRef"></canvas>
-                                    </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'launches'" title="'Lanzamientos'" value="state.kpi_lanzamientos" icon="'fa-rocket'" onAction="(action) => this.onKPIAction('launches', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'in_development'" title="'En Desarrollo'" value="state.kpi_en_desarrollo" icon="'fa-cogs'" onAction="(action) => this.onKPIAction('in_development', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'approved'" title="'Aprobados'" value="state.kpi_aprobados" icon="'fa-check-circle'" onAction="(action) => this.onKPIAction('approved', action)" />
                                 </div>
                             </div>
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Lanzamientos por Mes</h5>
-                                        <ChartActions onConfig="() => openConfig('product_launches')" onInfo="() => openInfo('product_launches', { name: 'Lanzamientos por Mes', code: 'CHT-PR-002', area: 'Producto', description: 'Total de lanzamientos de productos por mes.', formula: 'COUNT(Lanzamientos)', source: 'ERP', frequency: 'Mensual' })" onAI="() => openAIModal('product_launches')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartDesarrolloRef"></canvas>
-                                    </div>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'category_dist'" title="'Distribución por Categoría'" type="'doughnut'" height="'300px'" onConfig="() => this.openConfig('category_dist')" onInfo="() => this.openInfo('category_dist', { name: 'Distribución por Categoría', code: 'CHT-PR-001', area: 'Producto', description: 'Distribución de productos por categoría.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('category_dist', { chartId: 'category_dist' })" />
+                                </div>
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'monthly_launches'" title="'Lanzamientos por Mes'" type="'bar'" height="'300px'" onConfig="() => this.openConfig('monthly_launches')" onInfo="() => this.openInfo('monthly_launches', { name: 'Lanzamientos por Mes', code: 'CHT-PR-002', area: 'Producto', description: 'Total de lanzamientos de productos por mes.', formula: 'COUNT(Lanzamientos)', source: 'ERP', frequency: 'Mensual' })" onAI="() => this.openAIModal('monthly_launches', { chartId: 'monthly_launches' })" />
                                 </div>
                             </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
     </t>
 
-    <!-- Dashboard Purchasing -->
-    <t t-name="production_dashboard_module_16.DashboardPurchasing" owl="1">
+    <!-- Dashboard Enlistment -->
+    <t t-name="production_dashboard_module_16.DashboardEnlistment" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'purchasing'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'enlistment'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Órdenes de Compra', value: state.kpi_ordenes_compra, icon: 'fa-shopping-cart' }, { label: 'Por Recibir', value: state.kpi_por_recibir, icon: 'fa-truck' }, { label: 'Gasto Mensual', value: '$' + state.kpi_gasto_mensual, icon: 'fa-dollar' }, { label: 'Proveedores Activos', value: state.kpi_proveedores_activos, icon: 'fa-users' }]" t-as="kpi" t-key="kpi.label">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-PU', area: 'Compras', description: 'Métrica de compras: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'enlisted_orders'" title="'Órdenes Alistadas'" value="state.kpi_ordenes_alistadas" icon="'fa-check'" onAction="(action) => this.onKPIAction('enlisted_orders', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Gasto por Mes</h5>
-                                        <ChartActions onConfig="() => openConfig('monthly_spending')" onInfo="() => openInfo('monthly_spending', { name: 'Gasto por Mes', code: 'CHT-PU-001', area: 'Compras', description: 'Evolución del gasto mensual.', formula: 'SUM(Gasto)', source: 'ERP', frequency: 'Mensual' })" onAI="() => openAIModal('monthly_spending')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartComprasRef"></canvas>
-                                    </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'avg_time'" title="'Tiempo Promedio'" value="state.kpi_tiempo_promedio" unit="' h'" icon="'fa-clock-o'" onAction="(action) => this.onKPIAction('avg_time', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'efficiency'" title="'Eficiencia'" value="state.kpi_eficiencia" unit="'%'" icon="'fa-line-chart'" onAction="(action) => this.onKPIAction('efficiency', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'pending'" title="'Pendientes'" value="state.kpi_pendientes" icon="'fa-list'" onAction="(action) => this.onKPIAction('pending', action)" />
                                 </div>
                             </div>
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Proveedores por Categoría</h5>
-                                        <ChartActions onConfig="() => openConfig('vendor_cat_dist')" onInfo="() => openInfo('vendor_cat_dist', { name: 'Proveedores por Categoría', code: 'CHT-PU-002', area: 'Compras', description: 'Proveedores por categoría.', formula: 'COUNT(Proveedores) GROUP BY Categoría', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('vendor_cat_dist')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartProveedoresRef"></canvas>
-                                    </div>
+                            <div class="row g-3">
+                                <div class="col-lg-8">
+                                    <ChartContainer id="'enlistment_time'" title="'Tiempo de Alistamiento'" type="'line'" height="'300px'" onConfig="() => this.openConfig('enlistment_time')" onInfo="() => this.openInfo('enlistment_time', { name: 'Tiempo de Alistamiento', code: 'CHT-EL-001', area: 'Alistamiento', description: 'Evolución del tiempo de alistamiento.', formula: 'AVG(Tiempo)', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('enlistment_time', { chartId: 'enlistment_time' })" />
+                                </div>
+                                <div class="col-lg-4">
+                                    <ChartContainer id="'daily_efficiency'" title="'Eficiencia Diaria'" type="'bar'" height="'300px'" onConfig="() => this.openConfig('daily_efficiency')" onInfo="() => this.openInfo('daily_efficiency', { name: 'Eficiencia Diaria', code: 'CHT-EL-002', area: 'Alistamiento', description: 'Eficiencia diaria en el alistamiento.', formula: '(Real / Plan) * 100', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('daily_efficiency', { chartId: 'daily_efficiency' })" />
                                 </div>
                             </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>
@@ -726,56 +397,145 @@
     <!-- Dashboard Raw Materials -->
     <t t-name="production_dashboard_module_16.DashboardRawMaterials" owl="1">
         <ErrorBoundary>
-            <DashboardLayout activeArea="'raw_materials'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig">
+            <DashboardLayout activeArea="'raw_materials'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
                 <t t-set-slot="content">
                     <div class="container-fluid p-4">
-                        <div class="row g-3 mb-4">
-                            <t t-foreach="[{ label: 'Inventario Total', value: state.kpi_inventario_total, icon: 'fa-cubes' }, { label: 'Bajo Stock', value: state.kpi_bajo_stock, icon: 'fa-exclamation-triangle' }, { label: 'Consumo Mensual', value: state.kpi_consumo_mensual, icon: 'fa-arrow-down' }, { label: 'Pedidos Pendientes', value: state.kpi_pedidos_pendientes, icon: 'fa-shopping-cart' }]" t-as="kpi" t-key="kpi.label">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
                                 <div class="col-md-3">
-                                    <div class="sismode-kpi-card">
-                                        <div class="kpi-header">
-                                            <h3 class="kpi-title" t-esc="kpi.label"/>
-                                            <ChartActions onConfig="() => openConfig(kpi.label)" onInfo="() => openInfo(kpi.label, { name: kpi.label, code: 'KPI-RM', area: 'Materia Prima', description: 'Métrica de materia prima: ' + kpi.label, formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal(kpi.label)" />
-                                            <div class="kpi-icon-wrapper">
-                                                <i t-attf-class="fa {{kpi.icon}}"></i>
-                                            </div>
-                                        </div>
-                                        <div class="kpi-value" t-esc="kpi.value"/>
-                                    </div>
+                                    <KpiCard id="'total_inventory'" title="'Inventario Total'" value="state.kpi_inventario_total" icon="'fa-cubes'" onAction="(action) => this.onKPIAction('total_inventory', action)" />
                                 </div>
-                            </t>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Distribución de Inventario</h5>
-                                        <ChartActions onConfig="() => openConfig('inventory_dist')" onInfo="() => openInfo('inventory_dist', { name: 'Distribución de Inventario', code: 'CHT-RM-001', area: 'Materia Prima', description: 'Inventario por categoría.', formula: 'SUM(Stock) GROUP BY Categoría', source: 'ERP', frequency: 'Diario' })" onAI="() => openAIModal('inventory_dist')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartInventarioRef"></canvas>
-                                    </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'low_stock'" title="'Bajo Stock'" value="state.kpi_bajo_stock" icon="'fa-exclamation-triangle'" status="'danger'" onAction="(action) => this.onKPIAction('low_stock', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'monthly_consumption'" title="'Consumo Mensual'" value="state.kpi_consumo_mensual" icon="'fa-arrow-down'" onAction="(action) => this.onKPIAction('monthly_consumption', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'pending_orders'" title="'Pedidos Pendientes'" value="state.kpi_pedidos_pendientes" icon="'fa-shopping-cart'" onAction="(action) => this.onKPIAction('pending_orders', action)" />
                                 </div>
                             </div>
-                            <div class="col-lg-6">
-                                <div class="chart-container">
-                                    <div class="chart-header">
-                                        <h5>Consumo Mensual</h5>
-                                        <ChartActions onConfig="() => openConfig('monthly_consumption')" onInfo="() => openInfo('monthly_consumption', { name: 'Consumo Mensual', code: 'CHT-RM-002', area: 'Materia Prima', description: 'Evolución del consumo mensual.', formula: 'SUM(Consumo)', source: 'ERP', frequency: 'Mensual' })" onAI="() => openAIModal('monthly_consumption')" />
-                                    </div>
-                                    <div class="chart-content" style="height: 300px;">
-                                        <canvas t-ref="chartConsumoRef"></canvas>
-                                    </div>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'inventory_dist'" title="'Distribución de Inventario'" type="'doughnut'" height="'300px'" onConfig="() => this.openConfig('inventory_dist')" onInfo="() => this.openInfo('inventory_dist', { name: 'Distribución de Inventario', code: 'CHT-RM-001', area: 'Materia Prima', description: 'Inventario por categoría.', formula: 'SUM(Stock) GROUP BY Categoría', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('inventory_dist', { chartId: 'inventory_dist' })" />
+                                </div>
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'monthly_consumption_chart'" title="'Consumo Mensual'" type="'line'" height="'300px'" onConfig="() => this.openConfig('monthly_consumption_chart')" onInfo="() => this.openInfo('monthly_consumption_chart', { name: 'Consumo Mensual', code: 'CHT-RM-002', area: 'Materia Prima', description: 'Evolución del consumo mensual.', formula: 'SUM(Consumo)', source: 'ERP', frequency: 'Mensual' })" onAI="() => this.openAIModal('monthly_consumption_chart', { chartId: 'monthly_consumption_chart' })" />
                                 </div>
                             </div>
-                        </div>
-                        <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
                     </div>
                 </t>
                 <t t-set-slot="modals">
                     <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
                     <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
-                    <ChartAIModal t-if="state.showAIModal" chartId="state.activeChartId" onClose.bind="closeAIModal" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
+                </t>
+            </DashboardLayout>
+        </ErrorBoundary>
+    </t>
+
+    <!-- Dashboard Design -->
+    <t t-name="production_dashboard_module_16.DashboardDesign" owl="1">
+        <ErrorBoundary>
+            <DashboardLayout activeArea="'design'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
+                <t t-set-slot="content">
+                    <div class="container-fluid p-4">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3">
+                                    <KpiCard id="'new_designs'" title="'Diseños Nuevos'" value="state.kpi_disenos_nuevos" icon="'fa-paint-brush'" onAction="(action) => onKPIAction('new_designs', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'pending_approvals'" title="'Aprobaciones Pendientes'" value="state.kpi_aprobaciones_pendientes" icon="'fa-clock-o'" onAction="(action) => onKPIAction('pending_approvals', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'active_samples'" title="'Muestras Activas'" value="state.kpi_muestras_activas" icon="'fa-cube'" onAction="(action) => onKPIAction('active_samples', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'quality_reviews'" title="'Revisiones de Calidad'" value="state.kpi_revisiones_calidad" icon="'fa-check-circle'" onAction="(action) => this.onKPIAction('quality_reviews', action)" />
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'design_trend'" title="'Tendencia de Diseños'" type="'line'" height="'300px'" onConfig="() => this.openConfig('design_trend')" onInfo="() => this.openInfo('design_trend', { name: 'Tendencia de Diseños', code: 'CHT-DS-001', area: 'Diseño', description: 'Evolución de nuevos diseños.', formula: 'COUNT(Diseños)', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('design_trend', { chartId: 'design_trend' })" />
+                                </div>
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'design_category_dist'" title="'Distribución por Categoría'" type="'doughnut'" height="'300px'" onConfig="() => this.openConfig('design_category_dist')" onInfo="() => this.openInfo('design_category_dist', { name: 'Distribución por Categoría', code: 'CHT-DS-002', area: 'Diseño', description: 'Distribución de diseños por categoría.', formula: 'N/A', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('design_category_dist', { chartId: 'design_category_dist' })" />
+                                </div>
+                            </div>
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
+                    </div>
+                </t>
+                <t t-set-slot="modals">
+                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
+                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
+                </t>
+            </DashboardLayout>
+        </ErrorBoundary>
+    </t>
+
+    <!-- Dashboard Purchasing -->
+    <t t-name="production_dashboard_module_16.DashboardPurchasing" owl="1">
+        <ErrorBoundary>
+            <DashboardLayout activeArea="'purchasing'" activeSection="state.activeSection" sidebarItems="sidebarItems" onSectionChange.bind="onSectionChange" onFilterChange.bind="onFilterChange" filterConfig="filterConfig" onSaveView.bind="saveView" alerts="state.alerts" showConfigPanel="state.showConfigPanel" showInfoModal="state.showInfoModal" showAIModal="state.showAIModal" activeChartId="state.activeChartId" activeInfo="state.activeInfo" onCloseConfig.bind="closeConfig" onCloseInfo.bind="closeInfo" onCloseAI.bind="closeAIModal">
+                <t t-set-slot="content">
+                    <div class="container-fluid p-4">
+                        <t t-if="state.loading">
+                            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3">
+                                    <KpiCard id="'purchase_orders'" title="'Órdenes de Compra'" value="state.kpi_ordenes_compra" icon="'fa-shopping-cart'" onAction="(action) => this.onKPIAction('purchase_orders', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'to_receive'" title="'Por Recibir'" value="state.kpi_por_recibir" icon="'fa-truck'" onAction="(action) => this.onKPIAction('to_receive', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'monthly_spend'" title="'Gasto Mensual'" value="state.kpi_gasto_mensual" unit="'$'" icon="'fa-dollar'" onAction="(action) => this.onKPIAction('monthly_spend', action)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <KpiCard id="'active_vendors'" title="'Proveedores Activos'" value="state.kpi_proveedores_activos" icon="'fa-users'" onAction="(action) => this.onKPIAction('active_vendors', action)" />
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'monthly_spending'" title="'Gasto por Mes'" type="'bar'" height="'300px'" onConfig="() => this.openConfig('monthly_spending')" onInfo="() => this.openInfo('monthly_spending', { name: 'Gasto por Mes', code: 'CHT-PU-001', area: 'Compras', description: 'Evolución del gasto mensual.', formula: 'SUM(Gasto)', source: 'ERP', frequency: 'Mensual' })" onAI="() => this.openAIModal('monthly_spending', { chartId: 'monthly_spending' })" />
+                                </div>
+                                <div class="col-lg-6">
+                                    <ChartContainer id="'vendor_category_dist'" title="'Proveedores por Categoría'" type="'doughnut'" height="'300px'" onConfig="() => this.openConfig('vendor_category_dist')" onInfo="() => this.openInfo('vendor_category_dist', { name: 'Proveedores por Categoría', code: 'CHT-PU-002', area: 'Compras', description: 'Proveedores por categoría.', formula: 'COUNT(Proveedores) GROUP BY Categoría', source: 'ERP', frequency: 'Diario' })" onAI="() => this.openAIModal('vendor_category_dist', { chartId: 'vendor_category_dist' })" />
+                                </div>
+                            </div>
+                            <DashboardPagination currentPage="state.currentPage" totalPages="5" onPageChange.bind="setPage" />
+                        </t>
+                    </div>
+                </t>
+                <t t-set-slot="modals">
+                    <ChartConfigModal t-if="state.showConfigPanel" config="{}" onClose.bind="closeConfig" onSave.bind="closeConfig" />
+                    <ChartInfoModal t-if="state.showInfoModal" info="state.activeInfo" onClose.bind="closeInfo" />
+                    <AIModal t-if="state.showAIModal" chartId="state.activeChartId" chartData="state.activeChartData" onClose.bind="closeAIModal" />
                 </t>
             </DashboardLayout>
         </ErrorBoundary>

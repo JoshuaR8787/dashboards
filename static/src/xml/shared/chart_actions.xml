@@ -3,14 +3,14 @@
     <t t-name="production_dashboard_module_16.ChartActions" owl="1">
     <div class="chart-actions">
         <div class="chart-actions-group">
-            <button class="btn-chart-action" t-on-click="toggleMenu" title="Exportar">
+            <button class="btn-chart-action" t-on-click="() => this.toggleMenu()" title="Exportar">
                 <i class="fa fa-download"/>
             </button>
             <div t-if="state.showMenu" class="chart-export-menu" t-on-click.stop="() => {}">
-                <div class="menu-item" t-on-click="onExportCSV">
+                <div class="menu-item" t-on-click="() => this.onExportCSV()">
                     <i class="fa fa-file-excel-o"/> Exportar CSV
                 </div>
-                <div class="menu-item" t-on-click="onExportImage">
+                <div class="menu-item" t-on-click="() => this.onExportImage()">
                     <i class="fa fa-file-image-o"/> Exportar Imagen
                 </div>
             </div>

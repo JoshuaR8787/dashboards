@@ -8,3 +8,4 @@ from .raw_materials_simulator import RawMaterialsSimulator
 from .maintenance_simulator import MaintenanceSimulator
 from .product_simulator import ProductSimulator
 from .purchasing_simulator import PurchasingSimulator
+from . import dsh_adapters

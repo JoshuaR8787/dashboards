@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.HeaderComponent" owl="1">
+        <div class="dashboard-topbar">
+            <div class="header-left">
+                <t t-if="props.showBackButton">
+                    <button class="back-button" t-on-click="props.onReturnToMain">
+                        <i class="fa fa-chevron-left"></i>
+                    </button>
+                </t>
+                <div class="breadcrumb-container" t-if="props.breadcrumb">
+                    <t t-foreach="props.breadcrumb" t-as="crumb" t-key="crumb_index">
+                        <span class="breadcrumb-item" t-esc="crumb"/>
+                        <span class="breadcrumb-separator" t-if="!crumb_last"> / </span>
+                    </t>
+                </div>
+                <h1 class="page-title" t-else="" t-esc="props.title"/>
+            </div>
+
+            <div class="header-right">
+                <!-- Search Bar -->
+                <div class="search-container" t-if="props.showSearch">
+                    <i class="fa fa-search search-icon"></i>
+                    <input type="text" placeholder="Buscar en el tablero..." t-on-input="(ev) => this.onSearch(ev)"/>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="header-actions">
+                    <t t-if="props.showImport">
+                        <button class="btn btn-import" t-on-click="props.onImport">
+                            <i class="fa fa-upload"></i> IMPORTAR
+                        </button>
+                    </t>
+                    <t t-if="props.showExport">
+                        <button class="btn btn-export" t-on-click="props.onExport">
+                            <i class="fa fa-download"></i> EXPORTAR
+                        </button>
+                    </t>
+                    
+                    <button class="btn btn-filters" t-on-click="() => this.onToggleAdvancedFilters()">
+                        <i class="fa fa-filter"></i> Filtros
+                    </button>
+                </div>
+
+                <!-- Icons & User Profile -->
+                <div class="header-user-actions">
+                    <button class="action-btn" t-if="props.showNotifications">
+                        <i class="fa fa-bell-o"></i>
+                        <span class="badge">3</span>
+                    </button>
+                    <button class="action-btn">
+                        <i class="fa fa-envelope-o"></i>
+                    </button>
+                    <UserBadge/>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

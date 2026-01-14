@@ -11,9 +11,11 @@ import { MANAGEMENT_FILTERS } from "../shared/dashboard_filter_configs";
 import { DashboardPagination } from "../shared/dashboard_pagination";
 import { ChartConfigModal } from "../shared/modals/chart_config_modal";
 import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { AIModal } from "../shared/modals/ai_modal";
 import { KPIHistoryModal } from "../shared/modals/kpi_history_modal";
 import { ErrorBoundary } from "../shared/error_boundary";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 
 export class DashboardManagement extends DashboardBase {
     setup() {
@@ -79,7 +81,7 @@ export class DashboardManagement extends DashboardBase {
                 this.state.productionValueDay = prodValue.value || 0;
             }
 
-            this.renderProductionTrendChart();
+            // Charts will now be rendered automatically via ChartContainer's onRender prop
         } catch (e) {
             console.error("Error refreshing management data", e);
             this.state.error = "Error al cargar datos de gestión: " + e.message;
@@ -125,18 +127,42 @@ export class DashboardManagement extends DashboardBase {
         this.state.showKPIModal = true;
     }
 
+    onKPIAction(kpiId, action) {
+        switch (action) {
+            case 'config':
+                this.openConfig(kpiId);
+                break;
+            case 'info':
+                // Fetch info based on kpiId
+                const infoMap = {
+                    'orders_approved': { name: 'Órdenes Aprobadas', code: 'KPI-MG-001', area: 'Gestión', description: 'Total de órdenes de producción aprobadas.', formula: 'COUNT(orders) WHERE state = approved', source: 'ERP', frequency: 'Diario' },
+                    'new_designs': { name: 'Nuevos Diseños', code: 'KPI-MG-002', area: 'Diseño', description: 'Total de nuevos diseños creados.', formula: 'COUNT(designs)', source: 'ERP', frequency: 'Diario' },
+                    'rope_violations': { name: 'Violaciones de Cuerda', code: 'KPI-MG-003', area: 'Producción', description: 'Alertas de violaciones en la secuencia de producción.', formula: 'COUNT(violations)', source: 'Sensores', frequency: 'Real-time' },
+                    'active_projects': { name: 'Proyectos Activos', code: 'KPI-MG-004', area: 'Gestión', description: 'Total de proyectos en ejecución.', formula: 'COUNT(projects) WHERE state = active', source: 'ERP', frequency: 'Diario' },
+                    'delivery_compliance': { name: 'Cumplimiento de Entrega', code: 'KPI-MG-005', area: 'Logística', description: 'Porcentaje de pedidos entregados a tiempo.', formula: '(A tiempo / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'daily_prod_value': { name: 'Valor Producción Diaria', code: 'KPI-MG-006', area: 'Finanzas', description: 'Valor monetario de la producción diaria.', formula: 'SUM(unidades * precio)', source: 'ERP', frequency: 'Diario' }
+                };
+                this.openInfo(kpiId, infoMap[kpiId]);
+                break;
+            case 'ai':
+                this.openAIModal(kpiId);
+                break;
+        }
+    }
+
     closeKPIModal() {
         this.state.showKPIModal = false;
     }
 
-    renderProductionTrendChart() {
-        const ctx = document.getElementById('productionTrendChart');
-        if (!ctx) return;
+    renderProductionTrendChart(canvas) {
+        if (!canvas) return;
 
-        const existingChart = window.Chart.getChart(ctx);
+        canvas.setAttribute('data-chart-id', 'production_trend');
+
+        const existingChart = window.Chart.getChart(canvas);
         if (existingChart) existingChart.destroy();
 
-        new window.Chart(ctx, {
+        new window.Chart(canvas, {
             type: 'line',
             data: {
                 labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'],
@@ -170,6 +196,45 @@ export class DashboardManagement extends DashboardBase {
         });
     }
 
+    renderLoadDistributionChart(canvas) {
+        if (!canvas) return;
+
+        canvas.setAttribute('data-chart-id', 'load_distribution');
+
+        const existingChart = window.Chart.getChart(canvas);
+        if (existingChart) existingChart.destroy();
+
+        new window.Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: ['Corte', 'Costura', 'Ensamblaje', 'Control Calidad', 'Empaque'],
+                datasets: [{
+                    label: 'Carga Actual (%)',
+                    data: [85, 92, 78, 95, 60],
+                    backgroundColor: [
+                        'rgba(161, 18, 39, 0.7)',
+                        'rgba(161, 18, 39, 0.7)',
+                        'rgba(161, 18, 39, 0.7)',
+                        'rgba(161, 18, 39, 0.7)',
+                        'rgba(161, 18, 39, 0.7)'
+                    ],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
     async onRefresh() {
         await this.loadData();
     }
@@ -182,9 +247,11 @@ DashboardManagement.components = {
     DashboardPagination,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal,
+    AIModal,
     KPIHistoryModal,
-    ErrorBoundary
+    ErrorBoundary,
+    KpiCard,
+    ChartContainer
 };
 
 registry.category("actions").add("dashboard_management_action", DashboardManagement);

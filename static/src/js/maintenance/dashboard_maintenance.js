@@ -11,8 +11,10 @@ import { MAINTENANCE_FILTERS } from "../shared/dashboard_filter_configs";
 import { DashboardPagination } from "../shared/dashboard_pagination";
 import { ChartConfigModal } from "../shared/modals/chart_config_modal";
 import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { AIModal } from "../shared/modals/ai_modal";
 import { ErrorBoundary } from "../shared/error_boundary";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 
 export class DashboardMaintenance extends DashboardBase {
     setup() {
@@ -27,13 +29,13 @@ export class DashboardMaintenance extends DashboardBase {
             kpi_manten_correctivo: 0,
             kpi_disponibilidad: 0,
             kpi_ordenes_abiertas: 0,
+            maintStats: null,
+            availabilityTrend: null
         });
 
         this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
-        // Chart refs
-        this.chartMantenimientoRef = useRef("chartMantenimientoRef");
-        this.chartDisponibilidadRef = useRef("chartDisponibilidadRef");
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
         onWillStart(async () => {
             await loadChartJs();
@@ -60,20 +62,33 @@ export class DashboardMaintenance extends DashboardBase {
                 this.state.kpi_ordenes_abiertas = kpis.open_orders || 0;
             }
 
-            const stats = await this.dashboardData.fetchData('/simulation/api/iv_maint_monthly_stats');
-            if (stats) {
-                this.updateMaintChart(this.chartMantenimientoRef, stats);
-            }
-
-            const availability = await this.dashboardData.fetchData('/simulation/api/iv_maint_availability_trend');
-            if (availability) {
-                this.updateAvailabilityChart(this.chartDisponibilidadRef, availability);
-            }
+            this.state.maintStats = await this.dashboardData.fetchData('/simulation/api/iv_maint_monthly_stats');
+            this.state.availabilityTrend = await this.dashboardData.fetchData('/simulation/api/iv_maint_availability_trend');
         } catch (e) {
             console.error("Error loading maintenance data", e);
             this.state.error = "Error al cargar datos de mantenimiento: " + e.message;
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    onKPIAction(kpiId, action) {
+        switch (action) {
+            case 'config':
+                this.openConfig(kpiId);
+                break;
+            case 'info':
+                const infoMap = {
+                    'preventive': { name: 'Manten. Preventivo', code: 'KPI-MT-001', area: 'Mantenimiento', description: 'Total de mantenimientos preventivos realizados.', formula: 'COUNT(preventive)', source: 'ERP', frequency: 'Diario' },
+                    'corrective': { name: 'Manten. Correctivo', code: 'KPI-MT-002', area: 'Mantenimiento', description: 'Total de mantenimientos correctivos realizados.', formula: 'COUNT(corrective)', source: 'ERP', frequency: 'Diario' },
+                    'availability': { name: 'Disponibilidad', code: 'KPI-MT-003', area: 'Mantenimiento', description: 'Porcentaje de disponibilidad de equipos.', formula: '(Disponible / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'open_orders': { name: 'Órdenes Abiertas', code: 'KPI-MT-004', area: 'Mantenimiento', description: 'Total de órdenes de mantenimiento abiertas.', formula: 'COUNT(open_orders)', source: 'ERP', frequency: 'Diario' }
+                };
+                this.openInfo(kpiId, infoMap[kpiId]);
+                break;
+            case 'ai':
+                this.openAIModal(kpiId);
+                break;
         }
     }
 
@@ -89,11 +104,11 @@ export class DashboardMaintenance extends DashboardBase {
 
         // Poll Charts
         this.dashboardData.startPolling('/simulation/api/iv_maint_monthly_stats', 5000, (data) => {
-            this.updateMaintChart(this.chartMantenimientoRef, data);
+            this.state.maintStats = data;
         }, filters);
 
         this.dashboardData.startPolling('/simulation/api/iv_maint_availability_trend', 10000, (data) => {
-            this.updateAvailabilityChart(this.chartDisponibilidadRef, data);
+            this.state.availabilityTrend = data;
         }, filters);
     }
 
@@ -101,15 +116,15 @@ export class DashboardMaintenance extends DashboardBase {
         this.dashboardData.stopAllPolling();
     }
 
-    updateMaintChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
+    updateMaintChart(canvas, data) {
+        if (!canvas || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(canvas);
         if (chartInstance) {
             chartInstance.data.labels = data.labels;
             chartInstance.data.datasets[0].data = data.preventive_values;
             chartInstance.update();
-        } else {
-            new window.Chart(chartRef.el, {
+        } else if (data) {
+            new window.Chart(canvas, {
                 type: 'bar',
                 data: {
                     labels: data.labels,
@@ -127,15 +142,15 @@ export class DashboardMaintenance extends DashboardBase {
         }
     }
 
-    updateAvailabilityChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
+    updateAvailabilityChart(canvas, data) {
+        if (!canvas || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(canvas);
         if (chartInstance) {
             chartInstance.data.labels = data.labels;
             chartInstance.data.datasets[0].data = data.values;
             chartInstance.update();
-        } else {
-            createLineChart(chartRef, {
+        } else if (data) {
+            createLineChart(canvas, {
                 labels: data.labels,
                 datasets: [{ label: 'Disponibilidad %', data: data.values, color: COLORS.success }],
                 legend: false
@@ -161,7 +176,9 @@ DashboardMaintenance.components = {
     DashboardPagination,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal,
-    ErrorBoundary
+    AIModal,
+    ErrorBoundary,
+    KpiCard,
+    ChartContainer
 };
 registry.category("actions").add("dashboard_maintenance_action", DashboardMaintenance);

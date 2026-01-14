@@ -11,8 +11,10 @@ import { PLANNING_FILTERS } from "../shared/dashboard_filter_configs";
 import { DashboardPagination } from "../shared/dashboard_pagination";
 import { ChartConfigModal } from "../shared/modals/chart_config_modal";
 import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { AIModal } from "../shared/modals/ai_modal";
 import { ErrorBoundary } from "../shared/error_boundary";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 
 export class DashboardPlanning extends DashboardBase {
     setup() {
@@ -27,13 +29,13 @@ export class DashboardPlanning extends DashboardBase {
             kpi_cumplimiento: 0,
             kpi_capacidad_utilizada: 0,
             kpi_retrasos: 0,
+            fulfillmentData: null,
+            areaLoadData: null
         });
 
         this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
-        // Chart refs
-        this.chartCumplimientoRef = useRef("chartCumplimientoRef");
-        this.chartCargaRef = useRef("chartCargaRef");
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
         onWillStart(async () => {
             await loadChartJs();
@@ -60,20 +62,33 @@ export class DashboardPlanning extends DashboardBase {
                 this.state.kpi_retrasos = kpis.delayed_orders || 0;
             }
 
-            const fulfillment = await this.dashboardData.fetchData('/simulation/api/iv_plan_weekly_fulfillment');
-            if (fulfillment) {
-                this.updateFulfillmentChart(this.chartCumplimientoRef, fulfillment);
-            }
-
-            const areaLoad = await this.dashboardData.fetchData('/simulation/api/iv_plan_area_load');
-            if (areaLoad) {
-                this.updateLoadChart(this.chartCargaRef, areaLoad);
-            }
+            this.state.fulfillmentData = await this.dashboardData.fetchData('/simulation/api/iv_plan_weekly_fulfillment');
+            this.state.areaLoadData = await this.dashboardData.fetchData('/simulation/api/iv_plan_area_load');
         } catch (e) {
             console.error("Error loading planning data", e);
             this.state.error = "Error al cargar datos de planificación: " + e.message;
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    onKPIAction(kpiId, action) {
+        switch (action) {
+            case 'config':
+                this.openConfig(kpiId);
+                break;
+            case 'info':
+                const infoMap = {
+                    'planned_orders': { name: 'Órdenes Planificadas', code: 'KPI-PL-001', area: 'Planificación', description: 'Total de órdenes de producción planificadas.', formula: 'COUNT(planned_orders)', source: 'ERP', frequency: 'Diario' },
+                    'fulfillment': { name: 'Cumplimiento', code: 'KPI-PL-002', area: 'Planificación', description: 'Porcentaje de cumplimiento de la planificación.', formula: '(Completadas / Planificadas) * 100', source: 'ERP', frequency: 'Diario' },
+                    'capacity': { name: 'Capacidad Utilizada', code: 'KPI-PL-003', area: 'Planificación', description: 'Porcentaje de capacidad instalada utilizada.', formula: '(Carga / Capacidad) * 100', source: 'ERP', frequency: 'Diario' },
+                    'delays': { name: 'Retrasos Detectados', code: 'KPI-PL-004', area: 'Planificación', description: 'Total de órdenes con retraso respecto al plan.', formula: 'COUNT(delayed_orders)', source: 'ERP', frequency: 'Diario' }
+                };
+                this.openInfo(kpiId, infoMap[kpiId]);
+                break;
+            case 'ai':
+                this.openAIModal(kpiId);
+                break;
         }
     }
 
@@ -89,11 +104,11 @@ export class DashboardPlanning extends DashboardBase {
 
         // Poll Charts
         this.dashboardData.startPolling('/simulation/api/iv_plan_weekly_fulfillment', 5000, (data) => {
-            this.updateFulfillmentChart(this.chartCumplimientoRef, data);
+            this.state.fulfillmentData = data;
         }, filters);
 
         this.dashboardData.startPolling('/simulation/api/iv_plan_area_load', 10000, (data) => {
-            this.updateLoadChart(this.chartCargaRef, data);
+            this.state.areaLoadData = data;
         }, filters);
     }
 
@@ -101,15 +116,15 @@ export class DashboardPlanning extends DashboardBase {
         this.dashboardData.stopAllPolling();
     }
 
-    updateFulfillmentChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
+    updateFulfillmentChart(canvas, data) {
+        if (!canvas || !data || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(canvas);
         if (chartInstance) {
             chartInstance.data.labels = data.labels;
             chartInstance.data.datasets[0].data = data.on_time_values;
             chartInstance.update();
         } else {
-            createLineChart(chartRef, {
+            createLineChart(canvas, {
                 labels: data.labels,
                 datasets: [{ label: 'Cumplimiento %', data: data.on_time_values, color: COLORS.success, fill: true }],
                 legend: false
@@ -117,15 +132,15 @@ export class DashboardPlanning extends DashboardBase {
         }
     }
 
-    updateLoadChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
+    updateLoadChart(canvas, data) {
+        if (!canvas || !data || typeof window.Chart === 'undefined') return;
+        const chartInstance = window.Chart.getChart(canvas);
         if (chartInstance) {
             chartInstance.data.labels = data.labels;
             chartInstance.data.datasets[0].data = data.values;
             chartInstance.update();
         } else {
-            new window.Chart(chartRef.el, {
+            new window.Chart(canvas, {
                 type: 'bar',
                 data: {
                     labels: data.labels,
@@ -161,7 +176,9 @@ DashboardPlanning.components = {
     DashboardPagination,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal,
-    ErrorBoundary
+    AIModal,
+    ErrorBoundary,
+    KpiCard,
+    ChartContainer
 };
 registry.category("actions").add("dashboard_planning_action", DashboardPlanning);

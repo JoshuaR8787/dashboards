@@ -1,157 +1,75 @@
-/** @odoo-module */
+/** @odoo-module **/
 
-import { registry } from "@web/core/registry";
-import { useService } from "@web/core/utils/hooks";
-import { onWillStart, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
-import { DashboardLayout } from "../shared/dashboard_layout";
-import { ChartActions } from "../shared/chart_actions";
 import { DashboardBase } from "../shared/dashboard_base";
-import { loadChartJs, createLineChart, createDoughnutChart, COLORS, DETAILED_SIDEBAR_ITEMS } from "../shared/dashboard_utils";
+import { registry } from "@web/core/registry";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 import { RAW_MATERIALS_FILTERS } from "../shared/dashboard_filter_configs";
-import { DashboardPagination } from "../shared/dashboard_pagination";
-import { ChartConfigModal } from "../shared/modals/chart_config_modal";
-import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
-import { ErrorBoundary } from "../shared/error_boundary";
+import { DashboardLayout } from "../shared/dashboard_layout";
+import { AIModal } from "../shared/modals/ai_modal";
+import { DETAILED_SIDEBAR_ITEMS } from "../shared/dashboard_utils";
 
 export class DashboardRawMaterials extends DashboardBase {
+    static template = "production_dashboard_module_16.DashboardRawMaterials";
+    static components = { ...DashboardBase.components, KpiCard, ChartContainer, DashboardLayout, AIModal };
+
     setup() {
         super.setup();
-        this.actionService = useService("action");
-        this.dashboardData = useService("dashboard_data");
+        this.state.activeArea = 'raw_materials';
         this.filterConfig = RAW_MATERIALS_FILTERS;
-
-        Object.assign(this.state, {
-            currentDate: new Date().toLocaleDateString(),
-            kpi_stock_total: 0,
-            kpi_valor_inventario: 0,
-            kpi_rotacion: 0,
-            kpi_quiebres_stock: 0,
-        });
-
         this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
-
-        // Chart refs
-        this.chartStockRef = useRef("chartStockRef");
-        this.chartConsumoRef = useRef("chartConsumoRef");
-
-        onWillStart(async () => {
-            await loadChartJs();
-        });
-
-        onMounted(async () => {
-            this.startRealTimeUpdates();
-        });
-
-        onWillUnmount(() => {
-            this.stopRealTimeUpdates();
-        });
     }
 
-    async loadData(filters = {}) {
-        this.state.loading = true;
-        this.state.error = null;
+    async loadDashboardData() {
         try {
-            const kpis = await this.dashboardData.fetchData('/simulation/api/iv_rmt_kpis');
-            if (kpis) {
-                this.state.kpi_stock_total = kpis.total_inventory || 0;
-                this.state.kpi_valor_inventario = kpis.monthly_consumption || 0;
-                this.state.kpi_rotacion = kpis.low_stock_count || 0;
-                this.state.kpi_quiebres_stock = kpis.pending_orders || 0;
+            this.state.loading = true;
+            const data = await this.dataService.fetchData('/simulation/api/iv_rmt_kpis');
+
+            if (data) {
+                Object.assign(this.state, {
+                    kpi_inventario_total: data.total_inventory || 0,
+                    kpi_bajo_stock: data.low_stock_count || 0,
+                    kpi_consumo_mensual: data.monthly_consumption || 0,
+                    kpi_pedidos_pendientes: data.pending_orders || 0,
+                });
             }
 
-            const inventoryDist = await this.dashboardData.fetchData('/simulation/api/iv_rmt_inventory_dist');
-            if (inventoryDist) {
-                this.updateStockChart(this.chartStockRef, inventoryDist);
-            }
+            const inventoryDist = await this.dataService.fetchData('/simulation/api/iv_rmt_inventory_dist');
+            const consumptionTrend = await this.dataService.fetchData('/simulation/api/iv_rmt_consumption_trend');
 
-            const consumptionTrend = await this.dashboardData.fetchData('/simulation/api/iv_rmt_consumption_trend');
-            if (consumptionTrend) {
-                this.updateConsumptionChart(this.chartConsumoRef, consumptionTrend);
-            }
-        } catch (e) {
-            console.error("Error loading raw materials data", e);
-            this.state.error = "Error al cargar datos de materia prima: " + e.message;
-        } finally {
+            this.updateCharts({ inventoryDist, consumptionTrend });
             this.state.loading = false;
+        } catch (error) {
+            this.handleError(error);
         }
     }
 
-    startRealTimeUpdates(filters = {}) {
-        this.loadData(filters);
-        // Poll KPIs
-        this.dashboardData.startPolling('/simulation/api/iv_rmt_kpis', 5000, (data) => {
-            this.state.kpi_stock_total = data.total_inventory || 0;
-            this.state.kpi_valor_inventario = data.monthly_consumption || 0;
-            this.state.kpi_rotacion = data.low_stock_count || 0;
-            this.state.kpi_quiebres_stock = data.pending_orders || 0;
-        }, filters);
+    updateCharts(chartData) {
+        if (chartData.inventoryDist) {
+            this.renderChart('inventory_dist', {
+                type: 'doughnut',
+                labels: chartData.inventoryDist.labels || [],
+                data: chartData.inventoryDist.values || [],
+                colors: ['#A11227', '#E4E0E0', '#1D1919', '#655B5D', '#8B0000']
+            });
+        }
 
-        // Poll Charts
-        this.dashboardData.startPolling('/simulation/api/iv_rmt_inventory_dist', 5000, (data) => {
-            this.updateStockChart(this.chartStockRef, data);
-        }, filters);
-
-        this.dashboardData.startPolling('/simulation/api/iv_rmt_consumption_trend', 10000, (data) => {
-            this.updateConsumptionChart(this.chartConsumoRef, data);
-        }, filters);
-    }
-
-    stopRealTimeUpdates() {
-        this.dashboardData.stopAllPolling();
-    }
-
-    updateStockChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
-        if (chartInstance) {
-            chartInstance.data.labels = data.labels;
-            chartInstance.data.datasets[0].data = data.values;
-            chartInstance.update();
-        } else {
-            createDoughnutChart(chartRef, {
-                labels: data.labels,
-                data: data.values,
-                colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info, COLORS.danger]
+        if (chartData.consumptionTrend) {
+            this.renderChart('monthly_consumption_chart', {
+                type: 'line',
+                labels: chartData.consumptionTrend.labels || [],
+                datasets: [{
+                    label: 'Consumo',
+                    data: chartData.consumptionTrend.values || [],
+                    color: '#ffc107'
+                }]
             });
         }
     }
 
-    updateConsumptionChart(chartRef, data) {
-        if (!chartRef || !chartRef.el || typeof window.Chart === 'undefined') return;
-        const chartInstance = window.Chart.getChart(chartRef.el);
-        if (chartInstance) {
-            chartInstance.data.labels = data.labels;
-            chartInstance.data.datasets[0].data = data.values;
-            chartInstance.update();
-        } else {
-            createLineChart(chartRef, {
-                labels: data.labels,
-                datasets: [{ label: 'Consumo', data: data.values, color: COLORS.warning }],
-                legend: false
-            });
-        }
-    }
-
-    onFilterChange(filter) {
-        console.log("Raw Materials Filter Changed:", filter);
-        this.stopRealTimeUpdates();
-        this.startRealTimeUpdates(filter.values);
-    }
-
-    async onRefresh() {
-        await this.loadData();
+    onKPIAction(kpiId, action) {
+        console.log(`Action ${action} triggered for KPI ${kpiId}`);
     }
 }
 
-DashboardRawMaterials.template = "production_dashboard_module_16.DashboardRawMaterials";
-DashboardRawMaterials.components = {
-    DashboardLayout,
-    ChartActions,
-    DashboardPagination,
-    ChartConfigModal,
-    ChartInfoModal,
-    ChartAIModal,
-    ErrorBoundary
-};
 registry.category("actions").add("dashboard_raw_materials_action", DashboardRawMaterials);

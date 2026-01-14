@@ -185,3 +185,45 @@ class SimulationController(http.Controller):
         if not is_simulation_enabled('iv_ci_pareto'):
             return {}
         return CISimulator.pareto_defects()
+    
+    # === NEW: dsh_* Endpoint Support (Hybrid Mode) ===
+    
+    @http.route('/simulation/api/dsh/<string:endpoint_name>', type='json', auth='user', methods=['POST'])
+    def simulate_dsh_endpoint(self, endpoint_name, **kwargs):
+        """
+        Simulate dsh_* endpoint for hybrid fallback mode.
+        
+        Args:
+            endpoint_name (str): Canonical dsh_* endpoint name
+            **kwargs: Filter parameters (ignored for now, can be used for dynamic simulation)
+        
+        Returns:
+            list|dict: Simulated data matching real endpoint contract
+        """
+        from ..endpoints.dsh_adapters import get_adapter_function
+        
+        try:
+            # Get adapter function for this endpoint
+            adapter_func = get_adapter_function(endpoint_name)
+            
+            # Call adapter with filters
+            result = adapter_func(kwargs)
+            
+            return result
+            
+        except AttributeError:
+            # Endpoint not found in adapters
+            return {
+                'simulated': True,
+                'endpoint': endpoint_name,
+                'error': f"Simulation not implemented for endpoint: {endpoint_name}",
+                'records': []
+            }
+        except Exception as e:
+            # Unexpected error
+            return {
+                'simulated': True,
+                'endpoint': endpoint_name,
+                'error': f"Simulation error: {str(e)}",
+                'records': []
+            }

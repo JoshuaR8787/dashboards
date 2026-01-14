@@ -140,6 +140,10 @@ Router.add('GET', '/api/iv_pur_material_prices', purSim.material_prices);
 // Sales
 Router.add('GET', '/api/iv_sales_otif', salesSim.otif);
 
+// AI Services
+Router.add('GET', '/api/ai_analyze', ciSim.ai_analyze);
+Router.add('GET', '/api/ai_predict', ciSim.ai_predict);
+
 // Create Server
 const server = http.createServer((req, res) => {
     Router.handle(req, res);

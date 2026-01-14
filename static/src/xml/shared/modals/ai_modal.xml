@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.AIModal" owl="1">
+        <div class="modal fade show d-block" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title">
+                            <i class="fa fa-magic me-2"></i> Asistente de Análisis AI
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" t-on-click="() => this.onClose()" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <!-- Wizard Progress -->
+                        <div class="wizard-progress mb-4">
+                            <div class="d-flex justify-content-between">
+                                <div class="step" t-att-class="{'active': state.step >= 1}">1. Selección</div>
+                                <div class="step" t-att-class="{'active': state.step >= 2}">2. Configuración</div>
+                                <div class="step" t-att-class="{'active': state.step >= 3}">3. Procesamiento</div>
+                                <div class="step" t-att-class="{'active': state.step >= 4}">4. Resultados</div>
+                            </div>
+                            <div class="progress mt-2" style="height: 4px;">
+                                <div class="progress-bar bg-primary" role="progressbar" t-att-style="'width: ' + (state.step * 25) + '%'"/>
+                            </div>
+                        </div>
+
+                        <!-- Step 1: Selection -->
+                        <t t-if="state.step === 1">
+                            <div class="step-content">
+                                <h6>Confirmar datos para análisis</h6>
+                                <p class="text-muted">Se analizarán los datos del gráfico: <strong t-esc="props.chartId"/>
+                                </p>
+                                <div class="data-preview bg-light p-3 rounded">
+                                    <pre class="small mb-0" t-esc="this.JSON.stringify(props.chartData, null, 2)"/>
+                                </div>
+                            </div>
+                        </t>
+
+                        <!-- Step 2: Configuration -->
+                        <t t-if="state.step === 2">
+                            <div class="step-content">
+                                <h6>Configuración del Análisis</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Periodo</label>
+                                    <select class="form-select" t-model="state.config.period">
+                                        <option value="last_7_days">Últimos 7 días</option>
+                                        <option value="last_30_days">Últimos 30 días</option>
+                                        <option value="last_90_days">Últimos 90 días</option>
+                                    </select>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" t-model="state.config.include_anomalies" id="checkAnomalies"/>
+                                    <label class="form-check-label" for="checkAnomalies">Detectar anomalías</label>
+                                </div>
+                            </div>
+                        </t>
+
+                        <!-- Step 3: Processing -->
+                        <t t-if="state.step === 3">
+                            <div class="step-content text-center py-5">
+                                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+                                <h5>Procesando con AI...</h5>
+                                <p class="text-muted">Estamos analizando tendencias y detectando patrones.</p>
+                            </div>
+                        </t>
+
+                        <!-- Step 4: Results -->
+                        <t t-if="state.step === 4">
+                            <div class="step-content">
+                                <div class="alert alert-success d-flex align-items-center">
+                                    <i class="fa fa-check-circle me-2"></i> Análisis completado con éxito.
+                                </div>
+                                <div class="insights-list mt-3">
+                                    <t t-if="state.result">
+                                        <t t-if="isObject(state.result)">
+                                            <div t-if="state.result.summary" class="executive-summary mb-4 p-3 bg-light border-start border-primary border-4 rounded shadow-sm">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 class="text-primary mb-0"><i class="fa fa-line-chart me-2"></i>Resumen Ejecutivo</h6>
+                                                    <t t-if="!state.result.error">
+                                                        <span t-if="state.result.analysisType === 'local'" class="badge bg-success"><i class="fa fa-bolt me-1"></i>Análisis Rápido</span>
+                                                        <span t-if="state.result.analysisType === 'openai'" class="badge bg-primary"><i class="fa fa-brain me-1"></i>Análisis Profundo IA</span>
+                                                        <span t-if="state.result.analysisType !== 'local' and state.result.analysisType !== 'openai'" class="badge bg-secondary">Simulación</span>
+                                                    </t>
+                                                </div>
+                                                <p class="mb-0" t-esc="state.result.summary"/>
+                                                <t t-if="state.result.tokens">
+                                                    <small class="text-muted mt-2 d-block">
+                                                        <i class="fa fa-info-circle me-1"></i>
+                                                        Modelo: <t t-esc="state.result.model"/> | 
+                                                        Tokens: <t t-esc="state.result.tokens.total"/>
+                                                    </small>
+                                                </t>
+                                            </div>
+                                            <div class="insight-card p-3 border rounded mb-3 shadow-sm hover-elevate transition-all" t-foreach="state.result.insights || []" t-as="insight" t-key="insight.id">
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <div t-att-class="'icon-badge me-3 p-2 rounded-circle ' + (insight.type === 'anomaly' ? 'bg-warning-subtle text-warning' : 'bg-info-subtle text-info')">
+                                                        <i t-att-class="'fa ' + (insight.type === 'anomaly' ? 'fa-warning' : 'fa-lightbulb-o') + ' fa-lg'"/>
+                                                    </div>
+                                                    <h6 class="mb-0 fw-bold" t-esc="insight.title"/>
+                                                </div>
+                                                <p class="small text-muted mb-0 ps-5" t-esc="insight.description"/>
+                                            </div>
+                                        </t>
+                                        <!-- Fallback for plain string results -->
+                                        <t t-if="isString(state.result)">
+                                            <div class="p-3 bg-light rounded border text-pre-wrap" t-esc="state.result"/>
+                                        </t>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="modal-footer">
+                        <t t-if="state.step === 4 and state.result and state.result.error">
+                            <div class="alert alert-warning w-100 mb-0 me-auto">
+                                <i class="fa fa-exclamation-triangle me-2"></i>
+                                <strong t-esc="state.result.error"/>
+                                <p class="mb-0 mt-1 small" t-if="state.result.suggestion" t-esc="state.result.suggestion"/>
+                            </div>
+                        </t>
+                        <button 
+                            t-if="state.step === 4 and state.deepAnalysisAvailable" 
+                            class="btn btn-primary me-auto"
+                            t-on-click="() => this.runAnalysis(true)">
+                            <i class="fa fa-brain me-1"></i>
+                            Análisis Profundo con IA
+                        </button>
+                        <button type="button" class="btn btn-secondary" t-if="state.step > 1 and state.step != 3" t-on-click="() => this.prevStep()">Anterior</button>
+                        <button type="button" class="btn btn-primary" t-if="state.step &lt; 3" t-on-click="() => this.nextStep()">Continuar</button>
+                        <button type="button" class="btn btn-success" t-if="state.step === 4" t-on-click="() => this.onClose()">Finalizar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-backdrop fade show"></div>
+    </t>
+</templates>

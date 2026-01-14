@@ -1,9 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="production_dashboard_module_16.KpiCard" owl="1">
-        <div class="kpi-card">
-            <div class="kpi-title">Placeholder KPI</div>
-            <div class="kpi-value">0</div>
+        <div class="kpi-card-container" t-att-class="statusClass">
+            <div class="kpi-card-header">
+                <div class="kpi-icon" t-if="props.icon">
+                    <i t-att-class="'fa ' + props.icon"></i>
+                </div>
+                <div class="kpi-actions">
+                    <button class="btn btn-link p-0" t-on-click="() => this.onAction('config')">
+                        <i class="fa fa-ellipsis-v"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="kpi-card-body">
+                <div class="kpi-value-container">
+                    <span class="kpi-value" t-esc="props.value"/>
+                    <span class="kpi-unit" t-if="props.unit" t-esc="props.unit"/>
+                </div>
+                <div class="kpi-title" t-esc="props.title"/>
+
+                <div class="kpi-meta" t-if="props.target || props.difference">
+                    <div class="kpi-target" t-if="props.target">
+                        Meta: <span t-esc="props.target"/>
+                    </div>
+                    <div class="kpi-trend" t-if="props.trend" t-att-class="trendClass">
+                        <i t-att-class="'fa ' + trendIcon"></i>
+                        <span t-esc="props.difference"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kpi-card-footer" t-if="props.showMore">
+                <button class="btn btn-link btn-more" t-on-click="() => this.onMoreInfo()">
+                    Ver más <i class="fa fa-chevron-right"></i>
+                </button>
+            </div>
         </div>
     </t>
 </templates>

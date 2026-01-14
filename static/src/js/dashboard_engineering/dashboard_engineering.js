@@ -11,8 +11,10 @@ import { ENGINEERING_FILTERS } from "../shared/dashboard_filter_configs";
 import { DashboardPagination } from "../shared/dashboard_pagination";
 import { ChartConfigModal } from "../shared/modals/chart_config_modal";
 import { ChartInfoModal } from "../shared/modals/chart_info_modal";
-import { ChartAIModal } from "../shared/modals/chart_ai_modal";
+import { AIModal } from "../shared/modals/ai_modal";
 import { ErrorBoundary } from "../shared/error_boundary";
+import { KpiCard } from "../shared/components/kpi_card";
+import { ChartContainer } from "../shared/components/chart_container";
 
 export class DashboardEngineering extends DashboardBase {
     setup() {
@@ -32,9 +34,7 @@ export class DashboardEngineering extends DashboardBase {
 
         this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
-        // Chart refs
-        this.chartEfficiencyTrendRef = useRef("chartEfficiencyTrendRef");
-        this.chartGaugeRef = useRef("chartGaugeRef");
+        this.sidebarItems = DETAILED_SIDEBAR_ITEMS;
 
         onWillStart(async () => {
             await loadChartJs();
@@ -76,13 +76,32 @@ export class DashboardEngineering extends DashboardBase {
                 this.state.gauge_value = accuracy.accuracy_pct || 0;
             }
 
-            this.renderEfficiencyTrendChart();
-            this.renderGaugeChart();
+            // Charts rendered via onRender prop
         } catch (e) {
             console.error("Error loading engineering data", e);
             this.state.error = "Error al cargar datos de ingeniería: " + e.message;
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    onKPIAction(kpiId, action) {
+        switch (action) {
+            case 'config':
+                this.openConfig(kpiId);
+                break;
+            case 'info':
+                const infoMap = {
+                    'sla_requests': { name: 'SLA Solicitudes', code: 'KPI-EN-001', area: 'Ingeniería', description: 'Porcentaje de solicitudes atendidas dentro del SLA.', formula: '(Atendidas / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'tests_on_time': { name: 'Pruebas a Tiempo', code: 'KPI-EN-002', area: 'Ingeniería', description: 'Porcentaje de pruebas realizadas a tiempo.', formula: '(Pruebas OK / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'commercial_base': { name: 'Base Comercial', code: 'KPI-EN-003', area: 'Ingeniería', description: 'Porcentaje de base comercial completada.', formula: '(Completada / Total) * 100', source: 'ERP', frequency: 'Diario' },
+                    'avg_lead_time': { name: 'Lead Time Promedio', code: 'KPI-EN-004', area: 'Ingeniería', description: 'Tiempo promedio de respuesta en horas.', formula: 'AVG(Lead Time)', source: 'ERP', frequency: 'Diario' }
+                };
+                this.openInfo(kpiId, infoMap[kpiId]);
+                break;
+            case 'ai':
+                this.openAIModal(kpiId);
+                break;
         }
     }
 
@@ -115,7 +134,7 @@ export class DashboardEngineering extends DashboardBase {
         // Poll Efficiency Trend
         this.dashboardData.startPolling('/simulation/api/iv_prod_efficiency_trend', 10000, (data) => {
             if (data) {
-                this.renderEfficiencyTrendChart(data);
+                this.state.efficiencyTrendData = data;
             }
         }, filters);
     }
@@ -124,9 +143,9 @@ export class DashboardEngineering extends DashboardBase {
         this.dashboardData.stopAllPolling();
     }
 
-    renderEfficiencyTrendChart(data = null) {
-        if (!this.chartEfficiencyTrendRef.el) return;
-        const ctx = this.chartEfficiencyTrendRef.el;
+    renderEfficiencyTrendChart(canvas, data = null) {
+        if (!canvas) return;
+        const ctx = canvas;
         const existingChart = window.Chart.getChart(ctx);
 
         const chartData = data || {
@@ -165,9 +184,12 @@ export class DashboardEngineering extends DashboardBase {
         }
     }
 
-    renderGaugeChart() {
-        if (!this.chartGaugeRef.el) return;
-        const ctx = this.chartGaugeRef.el;
+    renderGaugeChart(canvas) {
+        if (!canvas) return;
+
+        canvas.setAttribute('data-chart-id', 'efficiency_trend');
+
+        const ctx = canvas;
         const existingChart = window.Chart.getChart(ctx);
         if (existingChart) {
             existingChart.data.datasets[0].data = [this.state.gauge_value, 100 - this.state.gauge_value];
@@ -202,7 +224,9 @@ DashboardEngineering.components = {
     DashboardPagination,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal,
-    ErrorBoundary
+    AIModal,
+    ErrorBoundary,
+    KpiCard,
+    ChartContainer
 };
 registry.category("actions").add("dashboard_engineering_action", DashboardEngineering);

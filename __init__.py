@@ -1,4 +1,5 @@
-# /engineering_dashboard_module/__init__.py
+# -*- coding: utf-8 -*-
 from . import models
 from . import wizard
 from . import simulation
+from . import controllers

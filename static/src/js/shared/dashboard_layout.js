@@ -7,19 +7,19 @@ import { DashboardPagination } from "./dashboard_pagination";
 import { ChartActions } from "./chart_actions";
 import { ChartConfigModal } from "./modals/chart_config_modal";
 import { ChartInfoModal } from "./modals/chart_info_modal";
-import { ChartAIModal } from "./modals/chart_ai_modal";
+import { AIModal } from "./modals/ai_modal";
+import { HeaderComponent } from "./components/header";
+import { FilterToolbar } from "./components/filter_toolbar";
+import { KpiCard } from "./components/kpi_card";
+import { ChartContainer } from "./components/chart_container";
+import { DashboardTable } from "./components/dashboard_table";
+import { AlertPanel } from "./components/alert_panel";
 
 export class DashboardLayout extends Component {
     setup() {
         this.state = useState({
             showAdvancedPanel: false,
             filters: this.initializeFilters(),
-            showConfigPanel: false,
-            showInfoModal: false,
-            showAIModal: false,
-            activeChartId: null,
-            currentPage: 1,
-            activeInfo: null,
         });
     }
 
@@ -137,6 +137,16 @@ export class DashboardLayout extends Component {
     onExport() {
         console.log("Exporting data...");
     }
+
+    onSaveView() {
+        if (this.props.onSaveView) {
+            this.props.onSaveView(this.state.filters);
+        }
+    }
+
+    onDismissAlert(alertId) {
+        this.state.alerts = this.state.alerts.filter(a => a.id !== alertId);
+    }
 }
 
 DashboardLayout.components = {
@@ -146,7 +156,13 @@ DashboardLayout.components = {
     ChartActions,
     ChartConfigModal,
     ChartInfoModal,
-    ChartAIModal
+    AIModal,
+    HeaderComponent,
+    FilterToolbar,
+    KpiCard,
+    ChartContainer,
+    DashboardTable,
+    AlertPanel
 };
 
 DashboardLayout.template = "production_dashboard_module_16.DashboardLayout";
@@ -158,6 +174,17 @@ DashboardLayout.props = {
     showBackButton: { type: Boolean, optional: true },
     onReturnToMain: { type: Function, optional: true },
     onFilterChange: { type: Function, optional: true },
+    onSaveView: { type: Function, optional: true },
+    alerts: { type: Array, optional: true },
+    showConfigPanel: { type: Boolean, optional: true },
+    showInfoModal: { type: Boolean, optional: true },
+    showAIModal: { type: Boolean, optional: true },
+    activeChartId: { optional: true },
+    activeChartData: { optional: true },
+    activeInfo: { optional: true },
+    onCloseConfig: { type: Function, optional: true },
+    onCloseInfo: { type: Function, optional: true },
+    onCloseAI: { type: Function, optional: true },
     filterConfig: { type: Object, optional: true },
     slots: { type: Object, optional: true },
 };

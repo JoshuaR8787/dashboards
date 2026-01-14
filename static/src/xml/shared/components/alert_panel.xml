@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.AlertPanel" owl="1">
+        <div class="alert alert-dismissible fade show d-flex align-items-center" t-att-class="severityClass" role="alert">
+            <i t-att-class="'fa ' + iconClass + ' me-2'"/>
+            <div class="alert-content flex-grow-1">
+                <strong t-esc="props.title"/>
+                <div t-if="props.description" class="small" t-esc="props.description"/>
+            </div>
+            <div class="alert-actions ms-2">
+                <button t-if="props.onDetails" class="btn btn-sm btn-link p-0 me-2" t-on-click="() => this.onDetails()">Detalles</button>
+                <button type="button" class="btn-close" t-on-click="() => this.onClose()" aria-label="Close"></button>
+            </div>
+        </div>
+    </t>
+</templates>

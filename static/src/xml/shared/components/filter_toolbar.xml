@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_dashboard_module_16.FilterToolbar" owl="1">
+        <div class="dashboard-quick-filters" t-if="props.filterConfig and props.filterConfig.quickFilters">
+            <div class="quick-filters-left">
+                <t t-foreach="props.filterConfig.quickFilters" t-as="fieldName" t-key="fieldName">
+                    <t t-set="field" t-value="getFieldDef(fieldName)"/>
+                    <t t-if="field">
+                        <div class="quick-filter-item">
+                            <label t-if="field.label" t-esc="field.label"/>
+
+                            <!-- Date Range -->
+                            <t t-if="field.type === 'date_range'">
+                                <div class="quick-date-input">
+                                    <input type="date" t-att-name="field.name + '_from'" t-model="props.filters[field.name + '_from']" t-on-change="(ev) => this.onBasicFilterChange(ev)"/>
+                                    <span>-</span>
+                                    <input type="date" t-att-name="field.name + '_to'" t-model="props.filters[field.name + '_to']" t-on-change="(ev) => this.onBasicFilterChange(ev)"/>
+                                </div>
+                            </t>
+
+                            <!-- Select -->
+                            <t t-if="field.type === 'select'">
+                                <select class="form-select-sm" t-att-name="field.name" t-model="props.filters[field.name]" t-on-change="(ev) => this.onBasicFilterChange(ev)">
+                                    <t t-foreach="field.options" t-as="option" t-key="option.value">
+                                        <option t-att-value="option.value" t-esc="option.label"/>
+                                    </t>
+                                </select>
+                            </t>
+
+                            <!-- Checkbox / Switch -->
+                            <t t-if="field.type === 'checkbox' || field.type === 'switch'">
+                                <div class="form-check form-switch-sm">
+                                    <input type="checkbox" class="form-check-input" t-att-name="field.name" t-model="props.filters[field.name]" t-on-change="(ev) => this.onBasicFilterChange(ev)"/>
+                                </div>
+                            </t>
+
+                            <!-- Text -->
+                            <t t-if="field.type === 'text'">
+                                <input type="text" class="form-control-sm" t-att-name="field.name" t-att-placeholder="field.placeholder" t-model="props.filters[field.name]" t-on-change="(ev) => this.onBasicFilterChange(ev)"/>
+                            </t>
+                        </div>
+                    </t>
+                </t>
+            </div>
+            <div class="quick-filters-right">
+                <button class="btn btn-sm btn-acciones" t-on-click="() => this.onImport()">Acciones</button>
+                <button class="btn btn-sm btn-primary" t-on-click="() => this.onApplyFilters()">Aplicar Filtros</button>
+                <button class="btn btn-sm btn-outline-danger" t-on-click="() => this.onSaveView()">Guardar Vista</button>
+                <button class="btn btn-sm btn-secondary" t-on-click="() => this.onResetFilters()">Restablecer</button>
+            </div>
+        </div>
+    </t>
+</templates>

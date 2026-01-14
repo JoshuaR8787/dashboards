@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="production_dashboard_module_16.ChartContainer" owl="1">
-        <div class="chart-container">
-            <div class="chart-title">Placeholder Chart</div>
-            <div class="chart-content">Chart Area</div>
+        <div class="chart-container-wrapper" t-att-class="{'full-screen': state.isFullScreen}">
+            <div class="chart-header">
+                <h3 class="chart-title" t-esc="props.title"/>
+                <div class="chart-header-actions">
+                    <ChartActions onConfig="props.onConfig" onInfo="props.onInfo" onAI="props.onAI" onExportCSV="() => this.onExportCSV()" onExportImage="() => this.onExportImage()" />
+                    <button class="btn-chart-action" t-on-click="() => this.toggleFullScreen()" title="Pantalla Completa">
+                        <i t-att-class="state.isFullScreen ? 'fa fa-compress' : 'fa fa-expand'"/>
+                    </button>
+                </div>
+            </div>
+            <div class="chart-body" t-att-style="'height: ' + props.height + '; width: ' + props.width + ';'">
+                <div t-ref="chart" class="chart-canvas-container">
+                    <!-- Chart.js canvas will be injected here -->
+                    <canvas t-att-id="props.id + 'Canvas'"/>
+                </div>
+            </div>
         </div>
     </t>
 </templates>
