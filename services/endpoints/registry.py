@@ -17,7 +17,7 @@ ENDPOINTS = [
         'name': 'dsh_rp_ordenesproduccion',
         'area': 'production',
         'description': 'Production Orders Report',
-        'view_name': 'ia_overview_compat',  # iDempiere view name
+        'view_name': 'dsh_rp_ordenesproduccion',
         'primary_filters': ['date_from', 'date_to', 'estado_actual'],
         'response_contract_keys': ['documentno', 'product_code', 'product_name', 'qty_ordenada', 'estado_actual', 'fecha_prometida'],
     },
@@ -25,7 +25,7 @@ ENDPOINTS = [
         'name': 'dsh_op_cumplida',
         'area': 'production',
         'description': 'Completed Production Orders',
-        'view_name': 'ia_overview_compat',
+        'view_name': 'dsh_op_cumplida',
         'primary_filters': ['date_from', 'date_to'],
         'response_contract_keys': ['documentno', 'qty_entregada', 'qty_scrap', 'fecha_terminada', 'cliente'],
     },
@@ -38,12 +38,12 @@ ENDPOINTS = [
         'response_contract_keys': ['resource_name', 'status', 'current_op', 'utilization_pct'],
     },
     {
-        'name': 'dsh_visualizacion_recurso_actual_v12',
+        'name': 'dsh_visualiza_rcs_v12',
         'area': 'production',
         'description': 'Resource Visualization (v12)',
-        'view_name': 'dsh_visualizacion_recurso_actual_v12',
-        'primary_filters': ['area'],
-        'response_contract_keys': ['resource_name', 'status', 'oee', 'availability'],
+        'view_name': 'dsh_visualiza_rcs_V12',
+        'primary_filters': ['area', 'resource_id'],
+        'response_contract_keys': ['resource_name', 'documentno', 'porcentaje_total', 'color', 'status'],
     },
     {
         'name': 'dsh_control_balance_mp',
@@ -57,9 +57,9 @@ ENDPOINTS = [
         'name': 'dsh_liberacion_materia_prima_v4',
         'area': 'production',
         'description': 'Raw Material Release (v4)',
-        'view_name': 'dsh_liberacion_materia_prima_v4',
+        'view_name': 'dsh_liberacion_mp_v4',
         'primary_filters': ['op_codigo', 'date_from'],
-        'response_contract_keys': ['op_codigo', 'material_code', 'qty_released', 'release_date'],
+        'response_contract_keys': ['op_codigo', 'material_code', 'qty_released', 'release_date', 'fecha_liberacion_sugerida'],
     },
     {
         'name': 'dsh_reporte_avance_produccion',
@@ -81,9 +81,17 @@ ENDPOINTS = [
         'name': 'dsh_op',
         'area': 'production',
         'description': 'Production Orders (Generic)',
-        'view_name': 'ia_overview_compat',
+        'view_name': 'dsh_op',
         'primary_filters': ['op_codigo', 'date_from', 'date_to'],
         'response_contract_keys': ['documentno', 'product_code', 'qty_ordenada', 'estado_actual'],
+    },
+    {
+        'name': 'dsh_reporte_ordenes_trabajo',
+        'area': 'production',
+        'description': 'Work Orders Report',
+        'view_name': 'dsh_reporte_ordenes_trabajo',
+        'primary_filters': ['op_codigo', 'date_from', 'date_to', 'resource_id'],
+        'response_contract_keys': ['documentno', 'tocworkcenter', 'datestart', 'datefinish', 'estado', 'line'],
     },
     
     # === MAINTENANCE AREA (1 endpoint) ===
@@ -91,10 +99,11 @@ ENDPOINTS = [
         'name': 'dsh_reporteparosop5',
         'area': 'maintenance',
         'description': 'Downtime Report (OP5)',
-        'view_name': 'dsh_reporteparosop5',
+        'view_name': 'dsh_reporteparosOP5',
         'primary_filters': ['date_from', 'date_to', 'machine_id'],
         'response_contract_keys': ['machine_id', 'downtime_hours', 'reason', 'start_time', 'end_time'],
     },
+
     
     # === INVENTORY AREA (2 endpoints) ===
     {
@@ -119,7 +128,7 @@ ENDPOINTS = [
         'name': 'dsh_anexoventas',
         'area': 'commercial_finance',
         'description': 'Sales Annex Report',
-        'view_name': 'dsh_anexoventas',
+        'view_name': 'dsh_AnexoVentas',
         'primary_filters': ['date_from', 'date_to', 'client_id'],
         'response_contract_keys': ['client_name', 'invoice_no', 'amount', 'date'],
     },
@@ -135,7 +144,7 @@ ENDPOINTS = [
         'name': 'dsh_balance_financiero_margen_operativo',
         'area': 'commercial_finance',
         'description': 'Financial Balance - Operating Margin',
-        'view_name': 'dsh_balance_financiero_margen_operativo',
+        'view_name': 'dsh_Balance_Financiero_Margen_Operativo',
         'primary_filters': ['date_from', 'date_to'],
         'response_contract_keys': ['period', 'revenue', 'costs', 'operating_margin_pct'],
     },
@@ -169,10 +178,21 @@ ENDPOINTS = [
 
 # Aliases for backward compatibility and case-insensitive resolution
 ALIASES = {
-    # Case variations
+    # Case variations - Production
     'dsh_OP_cumplida': 'dsh_op_cumplida',
     'dsh_Op_Cumplida': 'dsh_op_cumplida',
     'DSH_OP_CUMPLIDA': 'dsh_op_cumplida',
+    'dsh_AnexoVentas': 'dsh_anexoventas',
+    'dsh_ANEXOVENTAS': 'dsh_anexoventas',
+    'DSH_REPORTEPAROSOP5': 'dsh_reporteparosop5',
+    'dsh_reporteparosOP5': 'dsh_reporteparosop5',
+    'dsh_reporteparosOp5': 'dsh_reporteparosop5',
+    
+    # Short names and abbreviations
+    'dsh_liberacion_mp_v4': 'dsh_liberacion_materia_prima_v4',
+    'dsh_visualizacion_recurso_actual_v12': 'dsh_visualiza_rcs_v12',
+    'dsh_visualiza_rcs_V12': 'dsh_visualiza_rcs_v12',
+    'dsh_visualizacion_recurso_actual_V12': 'dsh_visualiza_rcs_v12',
     
     # Legacy iv_* to dsh_* mapping (for gradual migration)
     'iv_prod_op_status': 'dsh_op_cumplida',

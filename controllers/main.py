@@ -52,21 +52,14 @@ class DashboardController(http.Controller):
         }
 
     @http.route('/production_dashboard/api/dsh_bi_conversion_comercial', type='json', auth='user', methods=['POST'])
-    def dsh_bi_conversion_comercial(self):
-        # SIMULATION: Return dynamic data to make charts "move"
-        import random
-        return {
-            'on_time_pct': round(random.uniform(85.0, 98.0), 1),
-            'efficiency_pct': round(random.uniform(75.0, 95.0), 1)
-        }
+    def dsh_bi_conversion_comercial(self, **filters):
+        """Commercial Conversion (BI)."""
+        return self._call_dsh_adapter('dsh_bi_conversion_comercial', filters)
 
     @http.route('/production_dashboard/api/dsh_truput_op', type='json', auth='user', methods=['POST'])
-    def dsh_truput_op(self):
-        # SIMULATION: Return dynamic data to make charts "move"
-        import random
-        return {
-            'value': round(random.uniform(5000.0, 15000.0), 2)
-        }
+    def dsh_truput_op(self, **filters):
+        """Throughput per OP."""
+        return self._call_dsh_adapter('dsh_truput_op', filters)
 
     # ========================================================================
     # SIMULATION SERVER PROXY
@@ -397,8 +390,11 @@ class DashboardController(http.Controller):
         """
         Call dsh_* adapter function from simulation/endpoints/dsh_adapters.py
         
+        This method now includes automatic endpoint name resolution via registry,
+        handling all aliases and case variations transparently.
+        
         Args:
-            endpoint_name (str): Name of the dsh_* endpoint
+            endpoint_name (str): Name of the dsh_* endpoint (may be alias or case variant)
             filters (dict): Filter parameters
         
         Returns:
@@ -408,34 +404,51 @@ class DashboardController(http.Controller):
         _logger = logging.getLogger(__name__)
         
         try:
-            # Import adapter module
+            # === STEP 1: Resolve endpoint name via registry ===
+            # This handles all aliases and case variations automatically
+            from odoo.addons.production_dashboard_module_16.services.endpoints import registry
+            
+            try:
+                canonical_name = registry.resolve_endpoint(endpoint_name)
+                _logger.info(f'[SISMODE] Resolved "{endpoint_name}" → "{canonical_name}"')
+            except ValueError as e:
+                _logger.error(f'[SISMODE] Endpoint resolution failed: {endpoint_name} - {str(e)}')
+                return {
+                    'ok': False,
+                    'error_code': 'NOT_FOUND',
+                    'message': f'Endpoint "{endpoint_name}" not found in registry',
+                    'data': []
+                }
+            
+            # === STEP 2: Get adapter function using canonical name ===
             from odoo.addons.production_dashboard_module_16.simulation.endpoints.dsh_adapters import get_adapter_function
             
-            # Get adapter function
-            adapter_fn = get_adapter_function(endpoint_name)
+            try:
+                adapter_fn = get_adapter_function(canonical_name)
+            except AttributeError as e:
+                _logger.error(f'[SISMODE] Adapter not found for: {canonical_name} - {str(e)}')
+                return {
+                    'ok': False,
+                    'error_code': 'ADAPTER_NOT_FOUND',
+                    'message': f'Adapter for "{canonical_name}" not implemented',
+                    'data': []
+                }
             
-            # Call adapter with filters
+            # === STEP 3: Call adapter with filters ===
             data = adapter_fn(filters)
             
-            # Return standardized response
+            # === STEP 4: Return standardized response ===
             return {
                 'ok': True,
                 'data': data,
                 'metadata': {
                     'record_count': len(data) if isinstance(data, list) else 1,
                     'mode': 'simulation',
-                    'endpoint': endpoint_name
+                    'endpoint': canonical_name,
+                    'requested_as': endpoint_name if endpoint_name != canonical_name else None
                 }
             }
             
-        except AttributeError as e:
-            _logger.error(f'[SISMODE] Endpoint not found: {endpoint_name} - {str(e)}')
-            return {
-                'ok': False,
-                'error_code': 'NOT_FOUND',
-                'message': f'Endpoint {endpoint_name} not implemented',
-                'data': []
-            }
         except Exception as e:
             _logger.error(f'[SISMODE] Error calling {endpoint_name}: {str(e)}')
             return {

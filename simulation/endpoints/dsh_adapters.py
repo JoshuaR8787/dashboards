@@ -1,24 +1,132 @@
 # -*- coding: utf-8 -*-
 """
-SISMODE Production Dashboard — dsh_* Adapters for Simulation
-Maps dsh_* endpoints to existing iv_* simulators
+SISMODE Production Dashboard — dsh_* Adapters (Hybrid Mode)
+Maps dsh_* endpoints to real iDempiere data with simulation fallback
 
-This adapter layer ensures simulation responses match the contract
-expected by real iDempiere endpoints, enabling seamless hybrid mode.
+This adapter layer attempts to fetch real data from iDempiere first,
+then falls back to simulation if USE_SIMULATION=1 or connection fails.
 """
 
 import logging
-# No imports from ..endpoints to avoid circular dependency
+import random
+from datetime import datetime, timedelta
 
 _logger = logging.getLogger(__name__)
+
+# Import iDempiere connector and config
+try:
+    from odoo import http
+    from odoo.addons.production_dashboard_module_16.services import config
+    ODOO_AVAILABLE = True
+except ImportError:
+    _logger.warning("Odoo not available, running in pure simulation mode")
+    ODOO_AVAILABLE = False
+    # Mock config for standalone testing
+    class config:
+        USE_SIMULATION = 1
+        USE_HYBRID_FALLBACK = 1
 
 
 class DshAdapters:
     """
-    Adapter layer mapping dsh_* endpoints to simulation functions.
+    Adapter layer mapping dsh_* endpoints to real iDempiere data or simulation.
     
-    Each method returns data in the same format as the real iDempiere endpoint.
+    Each method attempts to fetch real data first, then falls back to simulation.
+    Behavior controlled by USE_SIMULATION and USE_HYBRID_FALLBACK flags.
     """
+    
+    @staticmethod
+    def _fetch_from_idempiere(view_name, filters=None):
+        """
+        Fetch data from iDempiere using existing infrastructure.
+        Falls back to None if USE_SIMULATION=1 or connection fails.
+        
+        Args:
+            view_name (str): iDempiere view name (e.g., 'dsh_Balance_Financiero_Margen_Operativo')
+            filters (dict): Optional filters for the query
+        
+        Returns:
+            list: Records from iDempiere, or None if unavailable/simulation mode
+        """
+        # Check if simulation mode is forced
+        if not ODOO_AVAILABLE or config.USE_SIMULATION:
+            _logger.debug(f"Simulation mode active, skipping iDempiere for {view_name}")
+            return None
+        
+        try:
+            # Get Odoo environment from current HTTP request
+            if not http.request or not http.request.env:
+                _logger.warning("No Odoo request context available")
+                return None
+            
+            # Use existing fetch_idempiere_data method
+            model = http.request.env['sismode.production.overview']
+            
+            # Convert filters to iDempiere OData format if needed
+            params = {}
+            if filters:
+                # Include all OData-style parameters ($top, $limit, $orderby, etc.)
+                for k, v in filters.items():
+                    if k.startswith('$'):
+                        params[k] = v
+                
+                # Map common filter keys to $filter if present
+                if 'date_from' in filters:
+                    params['$filter'] = f"fecha_prometida ge '{filters['date_from']}'"
+                if 'date_to' in filters:
+                    date_filter = f"fecha_prometida le '{filters['date_to']}'"
+                    if '$filter' in params:
+                        params['$filter'] += f" and {date_filter}"
+                    else:
+                        params['$filter'] = date_filter
+            
+            _logger.info(f"[iDempiere] Fetching {view_name} with params: {params}")
+            data = model.fetch_idempiere_data(view_name, params)
+            
+            if data:
+                _logger.info(f"[iDempiere] ✓ Received {len(data)} records from {view_name}")
+                return data
+            else:
+                _logger.warning(f"[iDempiere] No data returned from {view_name}")
+                return None
+                
+        except Exception as e:
+            _logger.error(f"[iDempiere] Error fetching {view_name}: {e}")
+            if config.USE_HYBRID_FALLBACK:
+                _logger.info(f"[iDempiere] Falling back to simulation for {view_name}")
+                return None
+            else:
+                raise
+    
+    @staticmethod
+    def _transform_idempiere_response(data, field_mapping):
+        """
+        Transform iDempiere response to expected format.
+        
+        Args:
+            data (list): Raw iDempiere records
+            field_mapping (dict): Mapping of iDempiere fields to output fields
+        
+        Returns:
+            dict or list: Transformed data
+        """
+        if not data:
+            return None
+        
+        # If single record expected, return first item transformed
+        if len(data) == 1:
+            record = data[0]
+            result = {}
+            for output_key, idempiere_key in field_mapping.items():
+                result[output_key] = record.get(idempiere_key, 0)
+            return result
+        
+        # Multiple records
+        return [
+            {output_key: record.get(idempiere_key, 0) 
+             for output_key, idempiere_key in field_mapping.items()}
+            for record in data
+        ]
     
     # === PRODUCTION AREA ===
     
@@ -84,8 +192,9 @@ class DshAdapters:
             }
         ]
     
+    
     @staticmethod
-    def dsh_visualizacion_recurso_actual_v12(filters=None):
+    def dsh_visualiza_rcs_v12(filters=None):
         """Resource Visualization (v12)."""
         return [
             {
@@ -95,6 +204,7 @@ class DshAdapters:
                 'availability': 92.0
             }
         ]
+
     
     @staticmethod
     def dsh_control_balance_mp(filters=None):
@@ -157,6 +267,29 @@ class DshAdapters:
         """Production Orders (Generic) - same as dsh_rp_ordenesproduccion."""
         return DshAdapters.dsh_rp_ordenesproduccion(filters)
     
+    @staticmethod
+    def dsh_reporte_ordenes_trabajo(filters=None):
+        """Work Orders Report."""
+        return [
+            {
+                'documentno': 'OP-2024-001',
+                'tocworkcenter': 'Impresión',
+                'datestart': '2024-01-10T08:00:00',
+                'datefinish': '2024-01-14T18:30:00',
+                'estado': 'FINALIZADO',
+                'line': 10
+            },
+            {
+                'documentno': 'OP-2024-002',
+                'tocworkcenter': 'Corte',
+                'datestart': '2024-01-15T08:00:00',
+                'datefinish': None,
+                'estado': 'ABIERTO',
+                'line': 20
+            }
+        ]
+
+    
     # === MAINTENANCE AREA ===
     
     @staticmethod
@@ -215,25 +348,82 @@ class DshAdapters:
     
     @staticmethod
     def dsh_bi_conversion_comercial(filters=None):
-        """Commercial Conversion (BI)."""
+        """
+        Commercial Conversion (BI).
+        Attempts to fetch from iDempiere, falls back to simulation.
+        """
+        # Try real data first
+        real_data = DshAdapters._fetch_from_idempiere(
+            'dsh_bi_conversion_comercial',
+            {**filters, '$top': 1} if filters else {'$top': 1}
+        )
+        
+        if real_data:
+            # Transform iDempiere response
+            field_mapping = {
+                'period': 'period',
+                'leads': 'leads',
+                'conversions': 'conversions',
+                'conversion_rate': 'conversion_rate',
+                'on_time_pct': 'on_time_pct'  # For delivery performance
+            }
+            return DshAdapters._transform_idempiere_response(real_data, field_mapping)
+        
+        # Fallback to simulation
+        _logger.info("[Simulation] Using simulated data for dsh_bi_conversion_comercial")
         return [
             {
                 'period': '2024-01',
                 'leads': 50,
                 'conversions': 12,
-                'conversion_rate': 24.0
+                'conversion_rate': 24.0,
+                'on_time_pct': random.uniform(85, 95)
             }
         ]
     
     @staticmethod
     def dsh_balance_financiero_margen_operativo(filters=None):
-        """Financial Balance - Operating Margin."""
+        """
+        Financial Balance - Operating Margin.
+        Attempts to fetch from iDempiere, falls back to simulation.
+        """
+        # Try real data first
+        real_data = DshAdapters._fetch_from_idempiere(
+            'dsh_Balance_FM_Operativo',  # Exact name as confirmed in Postman
+            {**filters, '$top': 1} if filters else {'$top': 1}
+        )
+        
+        if real_data:
+            # Transform iDempiere response
+            field_mapping = {
+                'period': 'period',
+                'ventas': 'ventas',
+                'costo_venta': 'costo_venta',
+                'throughput': 'throughput',
+                'gastos_fijos': 'gastos_fijos',
+                'gastos_variables': 'gastos_variables',
+                'margen_operativo': 'margen_operativo',
+                'liquidez': 'liquidez'
+            }
+            result = DshAdapters._transform_idempiere_response(real_data, field_mapping)
+            
+            # If single record, wrap in list for consistency
+            if isinstance(result, dict):
+                return [result]
+            return result
+        
+        # Fallback to simulation
+        _logger.info("[Simulation] Using simulated data for dsh_balance_financiero_margen_operativo")
         return [
             {
-                'period': '2024-01',
-                'revenue': 500000.0,
-                'costs': 350000.0,
-                'operating_margin_pct': 30.0
+                'period': datetime.now().strftime('%Y-%m'),
+                'ventas': random.uniform(450000, 550000),
+                'costo_venta': random.uniform(250000, 350000),
+                'throughput': random.uniform(150000, 250000),
+                'gastos_fijos': random.uniform(50000, 80000),
+                'gastos_variables': random.uniform(30000, 50000),
+                'margen_operativo': random.uniform(25, 35),
+                'liquidez': random.uniform(1.2, 2.5)
             }
         ]
     
@@ -252,14 +442,39 @@ class DshAdapters:
     
     @staticmethod
     def dsh_truput_op(filters=None):
-        """Throughput per OP."""
+        """
+        Throughput per OP.
+        Attempts to fetch from iDempiere, falls back to simulation.
+        """
+        # Try real data first
+        real_data = DshAdapters._fetch_from_idempiere(
+            'dsh_truput_op',
+            {**filters, '$top': 1} if filters else {'$top': 1}
+        )
+        
+        if real_data:
+            # Transform iDempiere response
+            field_mapping = {
+                'op_codigo': 'op_codigo',
+                'throughput': 'throughput',
+                'value': 'value',  # Aggregate value
+                'cycle_time': 'cycle_time',
+                'efficiency': 'efficiency'
+            }
+            return DshAdapters._transform_idempiere_response(real_data, field_mapping)
+        
+        # Fallback to simulation
+        _logger.info("[Simulation] Using simulated data for dsh_truput_op")
+        ops = ['OP-2024-001', 'OP-2024-002', 'OP-2024-003']
         return [
             {
-                'op_codigo': 'OP-2024-001',
-                'throughput': 950.0,
-                'cycle_time': 8.5,
-                'efficiency': 95.0
+                'op_codigo': op,
+                'throughput': random.uniform(800, 1200),
+                'value': random.uniform(5000, 15000),
+                'cycle_time': random.uniform(6.0, 12.0),
+                'efficiency': random.uniform(85, 98)
             }
+            for op in ops
         ]
     
     # === ASSETS AREA ===

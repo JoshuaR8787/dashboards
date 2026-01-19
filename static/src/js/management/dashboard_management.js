@@ -62,24 +62,58 @@ export class DashboardManagement extends DashboardBase {
         this.state.loading = true;
         this.state.error = null;
         try {
-            const kpiData = await this.dashboardData.fetchData('/simulation/api/iv_mg_kpis');
-            if (kpiData) {
-                this.state.ordersApproved = kpiData.ordersApproved || 0;
-                this.state.newDesigns = kpiData.newDesigns || 0;
-                this.state.ropeViolations = kpiData.ropeViolations || 0;
-                this.state.activeProjects = kpiData.activeProjects || 0;
+            // === ENDPOINT 1: Financial Balance & Operating Margin ===
+            // Uses: dsh_Balance_Financiero_Margen_Operativo
+            // Maps to: /production_dashboard/api/dsh_Balance_Financiero_Margen_Operativo
+            const financialData = await this.dashboardData.fetchData(
+                '/production_dashboard/api/dsh_Balance_Financiero_Margen_Operativo',
+                filters
+            );
+
+            if (financialData && financialData.ok) {
+                const data = financialData.data;
+                // KPIs from financial balance
+                this.state.productionValueDay = data.ventas || 0;
+                this.state.deliveryEfficiencyPct = data.margen_operativo || 0;
+                // Additional financial metrics
+                this.state.throughput = data.throughput || 0;
+                this.state.operatingCosts = data.gastos_fijos + data.gastos_variables || 0;
             }
 
-            const perfData = await this.dashboardData.fetchData('/simulation/api/iv_mg_delivery_performance');
-            if (perfData) {
-                this.state.deliveryOnTimePct = perfData.on_time_pct || 0;
-                this.state.deliveryEfficiencyPct = perfData.efficiency_pct || 0;
+            // === ENDPOINT 2: Commercial Conversion ===
+            // Uses: dsh_bi_conversion_comercial
+            // Maps to: /production_dashboard/api/dsh_bi_conversion_comercial
+            const conversionData = await this.dashboardData.fetchData(
+                '/production_dashboard/api/dsh_bi_conversion_comercial',
+                filters
+            );
+
+            if (conversionData && conversionData.ok) {
+                // KPIs from commercial conversion
+                this.state.deliveryOnTimePct = conversionData.data.on_time_pct || 0;
+                this.state.newDesigns = conversionData.data.conversions || 0;
             }
 
-            const prodValue = await this.dashboardData.fetchData('/simulation/api/iv_mg_production_value');
-            if (prodValue) {
-                this.state.productionValueDay = prodValue.value || 0;
+            // === ENDPOINT 3: Throughput per OP ===
+            // Uses: dsh_truput_op
+            // Maps to: /production_dashboard/api/dsh_truput_op
+            const truputData = await this.dashboardData.fetchData(
+                '/production_dashboard/api/dsh_truput_op',
+                filters
+            );
+
+            if (truputData && truputData.ok) {
+                const data = truputData.data;
+                // KPIs from throughput
+                this.state.ordersApproved = data.value || 0;
+                this.state.activeProjects = Array.isArray(data) ? data.length : 0;
             }
+
+            // === LEGACY FALLBACK (for backward compatibility) ===
+            // These will be mapped via dashboard_data_service.js ENDPOINT_MAP
+            // iv_mg_kpis → dsh_Balance_Financiero_Margen_Operativo
+            // iv_mg_delivery_performance → dsh_bi_conversion_comercial  
+            // iv_mg_production_value → dsh_truput_op
 
             // Charts will now be rendered automatically via ChartContainer's onRender prop
         } catch (e) {
@@ -91,25 +125,55 @@ export class DashboardManagement extends DashboardBase {
     }
 
     startRealTimeUpdates(filters = {}) {
-        this.loadData(filters);
-        // Poll KPIs
-        this.dashboardData.startPolling('/simulation/api/iv_mg_kpis', 5000, (data) => {
-            this.state.ordersApproved = data.ordersApproved || 0;
-            this.state.newDesigns = data.newDesigns || 0;
-            this.state.ropeViolations = data.ropeViolations || 0;
-            this.state.activeProjects = data.activeProjects || 0;
-        }, filters);
+        // loadData is already called manually if needed or via startRealTimeUpdates(filters)
+        // Let's keep it but ensure we don't spam.
+        // Actually, startPolling already does an initial fetch. 
+        // So we can just call startPolling.
 
-        // Poll Performance
-        this.dashboardData.startPolling('/simulation/api/iv_mg_delivery_performance', 5000, (data) => {
-            this.state.deliveryOnTimePct = data.on_time_pct || 0;
-            this.state.deliveryEfficiencyPct = data.efficiency_pct || 0;
-        }, filters);
+        const POLLING_INTERVAL = 60000; // 60 seconds for heavy real data
 
-        // Poll Production Value
-        this.dashboardData.startPolling('/simulation/api/iv_mg_production_value', 5000, (data) => {
-            this.state.productionValueDay = data.value || 0;
-        }, filters);
+        // === Poll Financial Balance (dsh_Balance_Financiero_Margen_Operativo) ===
+        this.dashboardData.startPolling(
+            '/production_dashboard/api/dsh_Balance_Financiero_Margen_Operativo',
+            POLLING_INTERVAL,
+            (response) => {
+                if (response && response.ok) {
+                    const data = response.data;
+                    this.state.productionValueDay = data.ventas || 0;
+                    this.state.deliveryEfficiencyPct = data.margen_operativo || 0;
+                    this.state.throughput = data.throughput || 0;
+                    this.state.operatingCosts = data.gastos_fijos + data.gastos_variables || 0;
+                }
+            },
+            filters
+        );
+
+        // === Poll Commercial Conversion (dsh_bi_conversion_comercial) ===
+        this.dashboardData.startPolling(
+            '/production_dashboard/api/dsh_bi_conversion_comercial',
+            POLLING_INTERVAL,
+            (response) => {
+                if (response && response.ok) {
+                    this.state.deliveryOnTimePct = response.data.on_time_pct || 0;
+                    this.state.newDesigns = response.data.conversions || 0;
+                }
+            },
+            filters
+        );
+
+        // === Poll Throughput per OP (dsh_truput_op) ===
+        this.dashboardData.startPolling(
+            '/production_dashboard/api/dsh_truput_op',
+            POLLING_INTERVAL,
+            (response) => {
+                if (response && response.ok) {
+                    const data = response.data;
+                    this.state.ordersApproved = data.value || 0;
+                    this.state.activeProjects = Array.isArray(data) ? data.length : 0;
+                }
+            },
+            filters
+        );
     }
 
     stopRealTimeUpdates() {

@@ -3,13 +3,28 @@ import logging
 import requests
 import json
 import subprocess
-from odoo import models, fields, api
+import time
+from odoo import models, fields, api, _
 from datetime import datetime, timedelta
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 # NO necesitas importar 'datetime' dos veces, una es suficiente.
 
+import threading
+
 _logger = logging.getLogger(__name__)
+
+# Cache global para el token de iDempiere para evitar spam de autenticación
+_TOKEN_CACHE = {
+    'token': None,
+    'expires_at': 0
+}
+_TOKEN_LOCK = threading.Lock()
+
+# Cache global para datos de indicadores (evita peticiones repetitivas a iDempiere)
+_DATA_CACHE = {} # {key: (timestamp, data)}
+_DATA_CACHE_TTL = 300 # 5 minutos
+_DATA_LOCK = threading.Lock()
 
 class SismodeProductionOverview(models.Model):
     _name = 'sismode.production.overview'
@@ -56,82 +71,120 @@ class SismodeProductionOverview(models.Model):
 
     @api.model
     def _get_idempiere_token(self):
-        """Obtiene el token JWT usando requests."""
-        config = self._get_idempiere_config()
-        if not config['password']:
-            _logger.warning("Contraseña de iDempiere no configurada en ir.config_parameter")
-            return None
-
-        url = f"{config['url']}/auth/tokens"
-        headers = {'Content-Type': 'application/json'}
+        """
+        Obtiene el token de autenticación de iDempiere.
+        Implementa caching y bloqueo de hilos para evitar spam de autenticación.
+        """
+        global _TOKEN_CACHE, _TOKEN_LOCK
         
-        payload = {
-            "userName": config['user'],
-            "password": config['password'],
-            "parameters": {
-                "clientId": config['client_id'],
-                "roleId": config['role_id'],
-                "organizationId": config['org_id'],
-                "warehouseId": config['warehouse_id'],
-                "language": "en_US"
+        # 1. Intento rápido sin bloqueo
+        if _TOKEN_CACHE['token'] and time.time() < _TOKEN_CACHE['expires_at']:
+            return _TOKEN_CACHE['token']
+
+        # 2. Bloqueo para que solo uno pida el token
+        with _TOKEN_LOCK:
+            # Re-verificar después de obtener el lock
+            if _TOKEN_CACHE['token'] and time.time() < _TOKEN_CACHE['expires_at']:
+                return _TOKEN_CACHE['token']
+
+            config = self._get_idempiere_config()
+            if not config['password']:
+                _logger.warning("Contraseña de iDempiere no configurada")
+                return None
+
+            # Endpoint estándar de iDempiere es /auth/tokens
+            url = f"{config['url']}/auth/tokens"
+            headers = {"Content-Type": "application/json"}
+            payload = {
+                "userName": config['user'],
+                "password": config['password'],
+                "parameters": {
+                    "clientId": config['client_id'],
+                    "roleId": config['role_id'],
+                    "organizationId": config['org_id'],
+                    "warehouseId": config['warehouse_id'],
+                    "language": "en_US"
+                }
             }
-        }
 
-        try:
-            session = requests.Session()
-            retries = Retry(total=3, backoff_factor=1, status_forcelist=[502, 503, 504])
-            session.mount('https://', HTTPAdapter(max_retries=retries))
+            try:
+                _logger.info(f"[iDempiere] Autenticando con {url}...")
+                session = requests.Session()
+                retries = Retry(total=1, backoff_factor=1, status_forcelist=[502, 503, 504])
+                session.mount('https://', HTTPAdapter(max_retries=retries))
 
-            response = session.post(url, json=payload, headers=headers, verify=False, timeout=30)
-            response.raise_for_status()
-            token = response.json().get("token")
-            return token
-        except Exception as e:
-            _logger.error("Error conectando a iDempiere (Token): %s", e)
-            return None
+                # Timeout optimizado
+                response = session.post(url, json=payload, headers=headers, verify=False, timeout=20)
+                response.raise_for_status()
+                
+                token = response.json().get("token")
+                if token:
+                    _TOKEN_CACHE['token'] = token
+                    _TOKEN_CACHE['expires_at'] = time.time() + 3600 # 1 hora
+                    _logger.info("[iDempiere] Token obtenido exitosamente")
+                    return token
+            except Exception as e:
+                _logger.error("Error obteniendo token iDempiere: %s", e)
+                return None
 
     @api.model
     def fetch_idempiere_data(self, view_name, params=None):
         """
-        Método genérico para consultar vistas de iDempiere usando requests.
+        Consulta datos de iDempiere con caching de resultados.
         """
+        global _DATA_CACHE, _DATA_LOCK
+
+        # 1. Generar key de caché basada en vista y parámetros
+        cache_key = f"{view_name}_{str(params)}"
+        
+        # 2. Verificar caché
+        with _DATA_LOCK:
+            if cache_key in _DATA_CACHE:
+                ts, data = _DATA_CACHE[cache_key]
+                if time.time() - ts < _DATA_CACHE_TTL:
+                    _logger.info(f"[iDempiere] Usando datos de caché para {view_name}")
+                    return data
+
+        # 3. Consultar iDempiere si no hay caché válida
         token = self._get_idempiere_token()
         if not token:
             return None
 
         config = self._get_idempiere_config()
         base_url = f"{config['url']}/models/{view_name}"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}"
+        }
         
         # Preparar parámetros
         req_params = {}
         if params:
-            # Mapear params de estilo OData/iDempiere a requests params si es necesario
-            # O simplemente pasarlos directos si la API los acepta como query params
             req_params.update(params)
         
-        if '$limit' not in req_params:
+        # Avoid conflicting limit parameters
+        if '$limit' not in req_params and '$top' not in req_params:
             req_params['$limit'] = 500
 
-        headers = {
-            'Content-Type': 'application/json',
-            'Authorization': f'Bearer {token}'
-        }
-
         try:
-            _logger.info(f"Fetching {view_name} from {base_url}")
-            # verify=False para evitar problemas con certificados autofirmados si los hay
-            response = requests.get(base_url, params=req_params, headers=headers, verify=False, timeout=60)
+            _logger.info(f"[iDempiere] Consultando {view_name} con params {req_params}...")
+            session = requests.Session()
+            # Timeout de 60s para la DATA (vistas pesadas)
+            response = session.get(base_url, headers=headers, params=req_params, verify=False, timeout=60)
+            response.raise_for_status()
             
-            if response.status_code != 200:
-                _logger.error(f"iDempiere error {response.status_code}: {response.text}")
-                return None
-
             data = response.json()
-            return data.get('records', [])
-
+            
+            # Guardar en caché
+            with _DATA_LOCK:
+                _DATA_CACHE[cache_key] = (time.time(), data)
+                
+            return data
         except Exception as e:
-            _logger.exception(f"Error fetching {view_name}: {e}")
+            _logger.error("Error consultando iDempiere (%s): %s", view_name, e)
             return None
+
+
 
     @api.model
     # === CAMBIO IMPORTANTE: AHORA ACEPTAMOS ARGUMENTOS ===
